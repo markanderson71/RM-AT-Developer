@@ -5,6 +5,7 @@ import { normalizeResult } from '../lib/score.js';
 import { extractionToText } from '../lib/prompts/extract.js';
 import { parseSummary, hasFullScores } from '../lib/parseSummary.js';
 import { EVALUATE_SYSTEM } from '../lib/prompts/evaluate.js';
+import { completeJson, MAX_TOKENS_CEILING } from '../lib/llm.js';
 
 const id = (n) => `${String(n).padStart(8, '0')}-0000-0000-0000-000000000000`;
 const mk = (n, o) => ({ id: id(n), text: o.text || `chunk ${n} `.repeat(40), source: 'psia_doc', source_ref: `x#${n}`, criteria: ['general'], skills: [], type: 'principle', author: 'psia', date: null, approved: true, metadata: {}, similarity: 0.5 - n / 1000, ...o });
@@ -145,4 +146,27 @@ assert.deepEqual(n.quality.exemplars_cited, [], 'no exemplars in context → non
   assert.equal(dirtFacts({ desired_performance: { stated: false, quote: null } }).desired_performance.dirt_qualified, false);
   assert.equal(dirtFacts(null), null); assert.deepEqual(dirtFacts({}), {});
 }
+
+// ── completeJson and a response cut off at max_tokens (10/7: "Expected ',' or ']' after array element … position 22980") ──
+{
+  const fake = (script) => { const calls = []; return { calls, messages: { stream: (req) => { calls.push(req); const r = script[calls.length - 1]; return { abort() {}, finalMessage: async () => ({ stop_reason: r.stop, content: [{ type: 'text', text: r.text }], usage: { output_tokens: 1 } }) }; } } }; };
+  // truncated first → retried with a doubled budget and a tighter-quotes note → complete JSON parsed
+  let c = fake([{ stop: 'max_tokens', text: '{"a":[1,2,' }, { stop: 'end_turn', text: '{"a":[1,2,3]}' }]);
+  const out = await completeJson({ model: 'm', system: 's', user: 'u', maxTokens: 6000, _client: c });
+  assert.deepEqual(out, { a: [1, 2, 3] });
+  assert.equal(c.calls.length, 2); assert.equal(c.calls[1].max_tokens, 12000); assert.match(c.calls[1].messages[0].content, /cut off before the JSON was complete/);
+  // the doubled budget is capped
+  c = fake([{ stop: 'max_tokens', text: '{' }, { stop: 'end_turn', text: '{}' }]);
+  await completeJson({ model: 'm', system: 's', user: 'u', maxTokens: 12000, _client: c });
+  assert.equal(c.calls[1].max_tokens, MAX_TOKENS_CEILING);
+  // still truncated after the retry → an explained 422, not a JSON parse error
+  c = fake([{ stop: 'max_tokens', text: '{' }, { stop: 'max_tokens', text: '{"a":[' }]);
+  await assert.rejects(() => completeJson({ model: 'm', system: 's', user: 'u', maxTokens: 6000, _client: c }), (e) => e.status === 422 && /did not fit/.test(e.message));
+  // a malformed (not truncated) response still gets the parse error fed back, same budget
+  c = fake([{ stop: 'end_turn', text: '{"a":[1,2,}' }, { stop: 'end_turn', text: '{"a":[1,2]}' }]);
+  assert.deepEqual(await completeJson({ model: 'm', system: 's', user: 'u', maxTokens: 6000, _client: c }), { a: [1, 2] });
+  assert.equal(c.calls[1].max_tokens, 6000); assert.match(c.calls[1].messages[0].content, /could not be parsed as JSON/);
+  console.log('ok   completeJson: a response cut off at max_tokens is retried with a doubled budget; a malformed one gets the parse error back');
+}
+
 console.log('selftest-score: all checks passed');
