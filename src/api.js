@@ -89,7 +89,7 @@ const authHeaders = () => { const t = getToken(); return t ? { "X-AT-Token": t }
 async function postJson(url, body, { method = "POST" } = {}) {
   const res = await fetch(url, { method, headers: { "Content-Type": "application/json", ...authHeaders() }, body: method === "GET" ? undefined : JSON.stringify(body) });
   let data = null; try { data = await res.json(); } catch { /* HTML error page / timeout */ }
-  if (!res.ok || !data || data.error) throw Object.assign(new Error(data?.error || `${url} → HTTP ${res.status}`), { status: res.status, auth: res.status === 401 || data?.auth === "required" });
+  if (!res.ok || !data || data.error) throw Object.assign(new Error(data?.error || (res.ok ? `${url} answered without a result — the server was cut off before it finished (its 5-minute limit); try again` : `${url} → HTTP ${res.status}`)), { status: res.status, auth: res.status === 401 || data?.auth === "required" });
   return data;
 }
 export const scoreExtract = async (session) => (await postJson("/api/score/extract", { session })).extraction;
