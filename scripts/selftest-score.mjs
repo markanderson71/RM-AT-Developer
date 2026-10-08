@@ -5,7 +5,7 @@ import { normalizeResult } from '../lib/score.js';
 import { extractionToText } from '../lib/prompts/extract.js';
 import { parseSummary, hasFullScores } from '../lib/parseSummary.js';
 import { EVALUATE_SYSTEM } from '../lib/prompts/evaluate.js';
-import { completeJson, stripOverlap, withDeadline, remainingMs } from '../lib/llm.js';
+import { completeJson, stripOverlap, withDeadline, remainingMs, parseJsonLenient, stitchJson } from '../lib/llm.js';
 
 const id = (n) => `${String(n).padStart(8, '0')}-0000-0000-0000-000000000000`;
 const mk = (n, o) => ({ id: id(n), text: o.text || `chunk ${n} `.repeat(40), source: 'psia_doc', source_ref: `x#${n}`, criteria: ['general'], skills: [], type: 'principle', author: 'psia', date: null, approved: true, metadata: {}, similarity: 0.5 - n / 1000, ...o });
@@ -162,10 +162,25 @@ assert.deepEqual(n.quality.exemplars_cited, [], 'no exemplars in context → non
   // still truncated after the continuation → an explained 422, not a JSON parse error
   c = fake([{ stop: 'max_tokens', text: '{' }, { stop: 'max_tokens', text: '"a":[' }]);
   await assert.rejects(() => completeJson({ model: 'm', system: 's', user: 'u', maxTokens: 6000, _client: c }), (e) => e.status === 422 && /did not fit/.test(e.message));
-  // a malformed (not truncated) response still gets the parse error fed back, same budget
-  c = fake([{ stop: 'end_turn', text: '{"a":[1,2,}' }, { stop: 'end_turn', text: '{"a":[1,2]}' }]);
+  // 10/7 third report: a COMPLETE response with one syntax slip, identical on every attempt at temperature 0 — repaired, no retry
+  for (const bad of ['{"a":["x" "y"]}', '{"a":["he said "tip" more","z"]}', '{"a":["x",],}']) {
+    c = fake([{ stop: 'end_turn', text: bad }]);
+    const v = await completeJson({ model: 'm', system: 's', user: 'u', maxTokens: 6000, _client: c });
+    assert.equal(c.calls.length, 1, bad); assert.ok(Array.isArray(v.a) && v.a.length >= 1, bad);
+  }
+  assert.deepEqual(parseJsonLenient('```json\n{"a":["he said "tip" more"]}\n```'), { value: { a: ['he said "tip" more'] }, repaired: true });
+  assert.deepEqual(parseJsonLenient('{"a":1}'), { value: { a: 1 }, repaired: false });
+  // a truncated response is never repaired — it is continued (a repair would silently drop the rest of the inventory)
+  c = fake([{ stop: 'max_tokens', text: '{"a":["x","y"' }, { stop: 'end_turn', text: ',"z"],"b":1}' }]);
+  assert.deepEqual(await completeJson({ model: 'm', system: 's', user: 'u', maxTokens: 6000, _client: c }), { a: ['x', 'y', 'z'], b: 1 });
+  assert.equal(c.calls.length, 2);
+  // a continuation that restarts at the beginning of the line it was cut on is joined at that line
+  const headL = '{\n  "a": [\n    "x",\n    "long phrase that was cut he';
+  assert.deepEqual(stitchJson(headL, '    "long phrase that was cut here",\n    "z"\n  ]\n}'), { a: ['x', 'long phrase that was cut here', 'z'] });
+  // not repairable → one retry that shows the slip, off temperature 0, and the result is parsed leniently too
+  c = fake([{ stop: 'end_turn', text: 'no json here at all' }, { stop: 'end_turn', text: '{"a":[1,2]}' }]);
   assert.deepEqual(await completeJson({ model: 'm', system: 's', user: 'u', maxTokens: 6000, _client: c }), { a: [1, 2] });
-  assert.equal(c.calls[1].max_tokens, 6000); assert.match(c.calls[1].messages[0].content, /could not be parsed as JSON/);
+  assert.equal(c.calls[1].max_tokens, 6000); assert.equal(c.calls[1].temperature, 0.3); assert.match(c.calls[1].messages[0].content, /could not be parsed as JSON/);
   // the endpoint's deadline: no retry starts when it cannot finish; the per-call budget never outlives the deadline
   c = fake([{ stop: 'max_tokens', text: '{' }, { stop: 'end_turn', text: '}' }]);
   await assert.rejects(() => withDeadline(20_000, () => completeJson({ model: 'm', system: 's', user: 'u', maxTokens: 6000, _client: c })), (e) => e.status === 422 && /no time left/.test(e.message));
