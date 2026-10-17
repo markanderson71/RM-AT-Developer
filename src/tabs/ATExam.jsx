@@ -11,7 +11,7 @@ import { byDateDesc } from "../api.js";
 import { ScoreChips, ScoreGrid, MeetsBadge, LegacyNotice, Diagnostics, Block, scoreColor } from "../components/ScoreViews.jsx";
 import Rationale from "./Rationale.jsx";
 import { PEER_SYSTEM, EXAMINER_SYSTEM, examinerTranscript, peerContext, mentorGapsBlock, examinerExemplarsBlock, parseExaminerReply } from "../lib/prompts.js";
-import { dealIntent, renderPeerBrief, revealIntent } from "../lib/peerBrief.js";
+import { dealIntent, renderPeerBrief, revealIntent, dealBrief } from "../lib/peerBrief.js";
 import { loadIdpTasks, atTasks, findTask, renderTask } from "../lib/idp.js";
 import { ASSESSMENT_FIELDS } from "../lib/progress.js";
 import { chrisStatements } from "../api.js";
@@ -57,6 +57,23 @@ export default function ATExam({ maSessions, mentorAssessments, onSaved }) {
     const apiMsgs = msgs.map((m, i) => (i === 0 ? { role: "user", content: `${ctx}\n\nMark: ${m.content}` } : m));
     const resp = await callClaude(apiMsgs, PEER_SYSTEM);
     upd({ [key]: [...msgs, { role: "assistant", content: resp }] });
+    setLoading(false); say(resp);
+  };
+
+  // 10/18 (Mark): "a button to regenerate a response of a peer if it doesn't make any sense." The last peer reply is dropped
+  // and asked for again from the same brief, with the bad answer shown so the peer does not repeat it. Mark's words are untouched.
+  const regeneratePeer = async (key, prescribing) => {
+    const all = examRef.current[key]; const last = all[all.length - 1];
+    if (!last || last.role !== "assistant" || loading) return;
+    const msgs = all.slice(0, -1);
+    upd({ [key]: msgs }); setLoading(true);
+    const ex = examRef.current;
+    const brief = ex.brief?.intent ? renderPeerBrief({ intent: ex.brief.intent, taskText: renderTask(findTask(tasks, ex.activity)), who: ex.who, activity: ex.activity, conditions: ex.conditions }) : "";
+    const ctx = peerContext(ex, { prescribing, brief });
+    const apiMsgs = msgs.map((m, i) => (i === 0 ? { role: "user", content: `${ctx}\n\nMark: ${m.content}` } : m));
+    apiMsgs[apiMsgs.length - 1] = { ...apiMsgs[apiMsgs.length - 1], content: `${apiMsgs[apiMsgs.length - 1].content}\n\n(Your previous answer did not make sense for this run and was discarded: "${last.content.slice(0, 400)}". Answer again — shorter, truer to your brief and to the snow you were on. Do not repeat it.)` };
+    const resp = await callClaude(apiMsgs, PEER_SYSTEM);
+    upd({ [key]: [...msgs, { role: "assistant", content: resp, regenerated: true }] });
     setLoading(false); say(resp);
   };
 
@@ -181,7 +198,7 @@ export default function ATExam({ maSessions, mentorAssessments, onSaved }) {
             <Field label="Conditions"><Input value={exam.conditions} onChange={(e) => upd({ conditions: e.target.value })} placeholder="e.g., Groomed blue, firm" /></Field>
           </div>
           <Hint style={{ marginBottom: 8 }}>The peer will be dealt an intent from Chris's menu — what they were actually trying to do on this run. You won't see it; you have to find it by asking. It's revealed with your score.</Hint>
-          <Button tone={TONE} disabled={!exam.who || !exam.activity} onClick={() => { upd((p) => ({ brief: p.brief?.intent ? p.brief : { intent: dealIntent(`${Date.now()}-${p.activity}`) } })); go("observe"); }} style={{ width: "100%" }}>Start observation</Button>
+          <Button tone={TONE} disabled={!exam.who || !exam.activity} onClick={() => { upd((p) => ({ brief: p.brief?.intent ? p.brief : { intent: dealBrief(`${Date.now()}-${p.activity}`, { task: findTask(tasks, p.activity), conditions: p.conditions, activity: p.activity }) } })); go("observe"); }} style={{ width: "100%" }}>Start observation</Button>
         </>
       )}
 
@@ -211,7 +228,7 @@ export default function ATExam({ maSessions, mentorAssessments, onSaved }) {
           {(exam.observations || exam.rootCause) && <Review title="Your notes">{exam.observations}{exam.rootCause ? `\n\nRoot cause: ${exam.rootCause}` : ""}</Review>}
           <Thread messages={exam.dialogMessages} me={C.mark} them={C.peer} meLabel="Mark (trainer)" themLabel={exam.who || "Peer"} loading={loading} loadingText="Peer is thinking…" maxHeight={260} />
           <Composer value={exam.drafts.dialog} onChange={(v) => setDraft("dialog", v)} onSend={(t) => askPeer("dialogMessages", t, false)} disabled={loading} tone={TONE} sendLabel="Ask" placeholder="Ask about their intent, focus, what they felt, what the ski did…" />
-          <Hint style={{ marginBottom: 8 }}>{exam.dialogMessages.filter((m) => m.role === "user").length}/3 questions asked</Hint>
+          <Hint style={{ marginBottom: 8 }}>{exam.dialogMessages.filter((m) => m.role === "user").length}/3 questions asked{exam.dialogMessages[exam.dialogMessages.length - 1]?.role === "assistant" && <> · <button type="button" disabled={loading} onClick={() => regeneratePeer("dialogMessages", false)} style={{ background: "none", border: "none", color: C.peer, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, padding: 0 }}>↻ That answer made no sense — ask again</button></>}</Hint>
           <Unsent draft={exam.drafts.dialog} verb="Ask" />
           <div style={{ display: "flex", gap: 6 }}>
             <Button tone={C.muted} onClick={() => go("observe")} disabled={loading}>Back</Button>
@@ -227,6 +244,7 @@ export default function ATExam({ maSessions, mentorAssessments, onSaved }) {
           <Hint style={{ marginBottom: 8 }}>Deliver it as you would on the hill: what you saw them do, the change in performance that gets them closer to what they told you they're after, and why it serves that (Chris, 10/2: "it's not about picking a task — what is the change in performance?"). A task only if it helps. A sentence or two.</Hint>
           <Review title="Peer dialog">{exam.dialogMessages.map((m) => `${m.role === "user" ? "Mark" : "Peer"}: ${m.content}`).join("\n")}</Review>
           <Thread messages={exam.prescriptionDialog} me={C.mark} them={C.peer} meLabel="Mark (trainer)" themLabel={exam.who || "Peer"} loading={loading} loadingText="Peer is thinking…" maxHeight={260} />
+          {exam.prescriptionDialog[exam.prescriptionDialog.length - 1]?.role === "assistant" && <Hint style={{ marginBottom: 8 }}><button type="button" disabled={loading} onClick={() => regeneratePeer("prescriptionDialog", true)} style={{ background: "none", border: "none", color: C.peer, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, padding: 0 }}>↻ That answer made no sense — ask again</button></Hint>}
           <Composer value={exam.drafts.prescribe} onChange={(v) => setDraft("prescribe", v)} onSend={(t) => askPeer("prescriptionDialog", t, true)} disabled={loading} tone={TONE} sendLabel="Say" placeholder={exam.prescriptionDialog.length ? "Continue — answer their question or add the detail they're missing…" : "Deliver your prescription to the instructor…"} />
           <Unsent draft={exam.drafts.prescribe} verb="Say" />
           <div style={{ display: "flex", gap: 6 }}>
@@ -319,7 +337,13 @@ function Reveal({ exam, extraction }) {
   return (
     <div style={{ marginBottom: 10, padding: "10px 12px", borderRadius: 8, background: "rgba(192,128,208,0.07)", border: "1px solid rgba(192,128,208,0.25)" }}>
       <div style={{ fontSize: 12, fontWeight: 700, color: C.peer, marginBottom: 3 }}>The peer's brief — revealed</div>
-      <div style={{ fontSize: 13, color: C.body, lineHeight: 1.55 }}>They were dealt: <b>{r.dealt}</b>. In their words: “{r.peerWords}.”</div>
+      {r.v2 ? (
+        <div style={{ fontSize: 13, color: C.body, lineHeight: 1.6 }}>
+          <div>Ideal (from the task): <b>{r.v2.ideal}</b></div>
+          <div>Terrain: <b>{r.v2.terrain}</b> — a skier here goes for {r.v2.emphasis}</div>
+          <div>What they were trying to do: <b>“{r.v2.attempt}”</b></div>
+        </div>
+      ) : <div style={{ fontSize: 13, color: C.body, lineHeight: 1.55 }}>They were dealt: <b>{r.dealt}</b>. In their words: “{r.peerWords}.”</div>}
       <div style={{ fontSize: 12, color: r.askedIntent ? C.green : C.orange, marginTop: 4, fontWeight: 600 }}>{r.askedIntent ? "You asked what they were going for." : "You never asked what they were going for — every line is scored relative to that outcome (Chris, 9/24)."}</div>
       {r.peerAnswers.length > 0 && <div style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>What the clerk heard the peer tell you: {r.peerAnswers.map((a) => `“${a}”`).join(" · ")}</div>}
     </div>

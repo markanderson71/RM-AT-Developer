@@ -35,6 +35,47 @@ ok('IDP: 44 tasks parsed with focus / ski / body / terrain; AT pool is Level III
 const i1 = PB.dealIntent('seed-a'), i2 = PB.dealIntent('seed-a'), i3 = PB.dealIntent('seed-b');
 assert.deepEqual(i1, i2, 'deterministic'); assert.ok(PB.OUTCOMES.some((o) => o.key === i1.outcome) && PB.SKI_PERFORMANCES.some((s) => s.key === i1.ski));
 const seen = new Set(Array.from({ length: 200 }, (_, k) => `${PB.dealIntent(`x${k}`).outcome}|${PB.dealIntent(`x${k}`).ski}`)); assert.ok(seen.size >= 15, `covers the menu (${seen.size}/20)`);
+// 10/18 (Mark): peer brief v2 — ideal (IDP) · terrain · body attempt. Terrain-aware ski vocabulary from 10/17 underneath.
+{
+  const { parseIdp } = await import('../src/lib/idp.js');
+  const T = await import('../src/lib/terrain.js');
+  const tasks = parseIdp(readFileSync(new URL('../reference/skiing-idp-2025.md', import.meta.url), 'utf8')).filter((t) => t.levels.includes('LEVEL III'));
+  const find = (n) => tasks.find((t) => t.name.toLowerCase().includes(n.toLowerCase()));
+  const deals = (ctx, n = 60) => Array.from({ length: n }, (_, k) => PB.dealBrief(`s${k}`, ctx));
+  // profile detection: task line sets it, typed conditions win
+  assert.equal(T.profileFor({ task: find('Large Turns | Bumps'), activity: 'Large Turns | Bumps' }), 'large_bumps');
+  assert.equal(T.profileFor({ task: find('Short Turns | Bumps (variant A)'), activity: 'Short Turns | Bumps' }), 'small_bumps');
+  assert.equal(T.profileFor({ task: find('Variable Conditions and Terrain (variant A)'), conditions: '8" of powder' }), 'soft');
+  assert.equal(T.profileFor({ task: find('Variable Conditions and Terrain (variant B)') }), 'ungroomed_steep');
+  assert.equal(T.profileFor({ task: find('Carved Long Turns'), conditions: 'groomed black, firm' }), 'firm');
+  assert.equal(T.profileFor({ task: find('Carved Long Turns'), conditions: 'groomed black' }), 'steep_groomed');
+  assert.equal(T.profileFor({ task: find('Wedge Turn') }), 'mild_groomed');
+  // the ideal comes from the task's own lines
+  assert.deepEqual(T.outcomesFor(find('Pivot Slips'), 'mild_groomed'), ['corridor']);
+  assert.ok(T.outcomesFor(find('Dynamic Parallel Turn'), 'mild_groomed').includes('shape_speed'));
+  assert.ok(!T.outcomesFor(find('Hop Turns'), 'mild_groomed').includes('line'), '"fall line" is not a line choice');
+  assert.ok(T.outcomesFor(find('Short Turns | Bumps (variant A)'), 'small_bumps').includes('line'));
+  assert.ok(T.outcomesFor(find('Stem Christie'), 'mild_groomed').includes('contact'));
+  // every AT task × every profile deals a complete brief, deterministic per seed
+  for (const t of tasks) for (const prof of Object.keys(T.PROFILES)) { const ideals = T.outcomesFor(t, prof); assert.ok(ideals.length, t.name); for (const i of ideals) assert.ok(T.attemptsFor(i, prof).length >= 2, `${i} × ${prof}`); }
+  for (const t of tasks) { const ctx = { task: t, activity: t.name }; const d = PB.dealBrief('seed', ctx); assert.ok(PB.isV2(d) && d.attempt && T.PROFILES[d.profile] && T.OUTCOMES[d.ideal], t.name); assert.deepEqual(d, PB.dealBrief('seed', ctx)); }
+  // steeps never deal speed; bumps deal the bump; crud never deals carve
+  const steep = { task: find('Carved Long Turns'), conditions: 'groomed black', activity: 'Carved Long Turns' };
+  for (const d of deals(steep)) { assert.notEqual(d.ski, 'carve' === d.ski && false); assert.match(PB.renderPeerBrief({ intent: d, who: 'L3', activity: 'x' }), /NOT trying to carry more speed/); }
+  for (const d of deals({ task: find('Large Turns | Bumps'), activity: 'Large Turns | Bumps' })) { assert.equal(d.profile, 'large_bumps'); assert.match(PB.renderPeerBrief({ intent: d, who: 'L3', activity: 'x' }), /dealing with the bump/); assert.ok(!['carve', 'bend_exit', 'smooth_arc'].includes(d.ski), d.ski); }
+  for (const d of deals({ task: find('Performance Medium Turns'), conditions: 'heavy crud', activity: 'Performance Medium Turns' })) { assert.equal(d.profile, 'variable'); assert.ok(!['carve', 'bend_exit'].includes(d.ski), d.ski); }
+  for (const d of deals({ task: find('Variable Conditions and Terrain (variant A)'), conditions: 'powder', activity: 'Variable' })) assert.ok(!['carve', 'bend_exit', 'push'].includes(d.ski), d.ski);
+  // a re-deal (nonce) changes the attempt without changing the run
+  const ctx = { task: find('Dynamic Short Turns'), activity: 'Dynamic Short Turns' };
+  const seen = new Set(Array.from({ length: 12 }, (_, n) => PB.dealBrief('z', ctx, n).attempt)); assert.ok(seen.size >= 2); assert.equal(PB.dealBrief('z', ctx, 3).profile, PB.dealBrief('z', ctx, 0).profile);
+  // the brief carries the three parts; the reveal shows them; a v1 brief (old saved exam) still renders
+  const d = PB.dealBrief('z', ctx); const text = PB.renderPeerBrief({ intent: d, who: 'L3', activity: 'Dynamic Short Turns', conditions: 'groomed blue' });
+  for (const re of [/THE IDEAL/, /THE TERRAIN/, /WHAT YOU WERE TRYING TO DO WITH YOUR BODY/, new RegExp(d.attempt.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), /don't argue/]) assert.match(text, re);
+  const rv = PB.revealIntent({ intent: d, extraction: null, dialogMessages: [] }); assert.ok(rv.v2 && rv.v2.attempt === d.attempt && rv.v2.terrain);
+  const v1 = PB.dealIntent('seed-a'); assert.ok(!PB.isV2(v1) && PB.intentText(v1) && !PB.revealIntent({ intent: v1, dialogMessages: [] }).v2); assert.match(PB.renderPeerBrief({ intent: v1, who: 'L3', activity: 'x' }), /On this run you were trying to/);
+  console.log('ok   peer brief v2: ideal from the IDP task · terrain profile (conditions win) · body attempt; steeps never speed, bumps deal the bump, crud/powder never carve; re-deal; v1 still renders');
+}
+
 void i3;
 const brief = PB.renderPeerBrief({ intent: i1, taskText: IDP.renderTask(dst), who: 'Solid L3 candidate', activity: 'Dynamic Short Turns', conditions: 'firm' });
 assert.ok(brief.includes('YOUR BRIEF (private') && brief.includes(PB.intentText(i1)) && brief.includes('Volunteer nothing') && brief.includes('IDP TASK: Dynamic Short Turns'));

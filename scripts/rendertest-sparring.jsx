@@ -11,7 +11,7 @@ import MAHistory from "../src/tabs/MAHistory.jsx";
 import { USERS } from "../src/lib/users.js";
 import { MODE_KEY, freshDrill, freshSparring, drillSession, sparringSession } from "../src/lib/sparring.js";
 import { freshExam, STORAGE_KEY } from "../src/lib/exam.js";
-import { dealIntent, intentText } from "../src/lib/peerBrief.js";
+import { dealIntent, intentText, dealBrief } from "../src/lib/peerBrief.js";
 import { sealSessions } from "../src/lib/scorecard.js";
 
 const mem = new Map();
@@ -50,6 +50,17 @@ const scored = { ...freshExam(), phase: "scored", who: "Solid L3 candidate", act
 mem.set(STORAGE_KEY, JSON.stringify(scored));
 const sc = text(renderToString(<ATExam maSessions={[]} mentorAssessments={{}} onSaved={noop} />));
 ok(sc.includes("The peer's brief — revealed") && sc.includes(intentText(intent)) && sc.includes("You never asked what they were going for"), "scored exam: the dealt intent is revealed with the verdict on whether Mark asked");
+
+// 10/18: v2 brief — the reveal shows ideal · terrain · attempt; the dialog phase offers "ask again" under a peer reply
+const v2 = dealBrief("render", { task: { name: "Large Turns | Bumps", category: "Versatility", levels: ["LEVEL III"], focus: "", terrain: ["Blue-Black to Black, moderately formed bumps."], ski: ["Skis turn in large radius linked turns, over, against, and around bumps"], body: [] }, conditions: "", activity: "Large Turns | Bumps" });
+mem.set(STORAGE_KEY, JSON.stringify({ ...scored, activity: "Large Turns | Bumps", brief: { intent: v2 } }));
+const sc2 = text(renderToString(<ATExam maSessions={[]} mentorAssessments={{}} onSaved={noop} />));
+ok(sc2.includes("Ideal (from the task)") && sc2.includes("large bumps") && sc2.includes(v2.attempt), "scored exam (v2 brief): reveal shows ideal, terrain and what the peer was trying to do");
+mem.set(STORAGE_KEY, JSON.stringify({ ...scored, phase: "dialog", brief: { intent: v2 }, attempts: [] }));
+const dl = text(renderToString(<ATExam maSessions={[]} mentorAssessments={{}} onSaved={noop} />));
+ok(dl.includes("That answer made no sense — ask again"), "dialog: a peer reply can be regenerated");
+mem.set(STORAGE_KEY, JSON.stringify({ ...scored, phase: "dialog", brief: { intent: v2 }, attempts: [], dialogMessages: [{ role: "user", content: "q" }] }));
+ok(!text(renderToString(<ATExam maSessions={[]} mentorAssessments={{}} onSaved={noop} />)).includes("ask again"), "dialog: no regenerate button while the last turn is Mark's");
 mem.delete(STORAGE_KEY);
 
 // a drill in progress with one try
