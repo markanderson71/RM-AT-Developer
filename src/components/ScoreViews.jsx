@@ -40,7 +40,9 @@ export const ScoreGrid = ({ card, compare, compareLabel }) => {
       {card.lines.map((l) => <Cell key={l.key} line={l} />)}
     </div>
   );
-  return SECTIONS.map((sec) => {
+  // 10/19 (Mark): never mask the limit. An AI score is a score of the words; whether he saw the skier right is not assessed.
+  const limit = <div key="limit" style={{ fontSize: 11, color: C.dim, marginBottom: 8 }}>Scored on what you said. Whether you saw the skier accurately is not assessed — the program cannot see the skier; only Chris and the video can.</div>;
+  return [limit, ...SECTIONS.map((sec) => {
     const avg = card.sections?.[sec.key], cavg = compare?.sections?.[sec.key];
     return (
       <div key={sec.key} style={{ marginBottom: 10 }}>
@@ -57,7 +59,7 @@ export const ScoreGrid = ({ card, compare, compareLabel }) => {
         </div>
       </div>
     );
-  });
+  })];
 };
 
 const Cell = ({ line, other, otherLabel }) => {

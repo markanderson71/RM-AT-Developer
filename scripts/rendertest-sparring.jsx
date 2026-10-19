@@ -55,10 +55,17 @@ ok(sc.includes("The peer's brief — revealed") && sc.includes(intentText(intent
 const v2 = dealBrief("render", { task: { name: "Large Turns | Bumps", category: "Versatility", levels: ["LEVEL III"], focus: "", terrain: ["Blue-Black to Black, moderately formed bumps."], ski: ["Skis turn in large radius linked turns, over, against, and around bumps"], body: [] }, conditions: "", activity: "Large Turns | Bumps" });
 mem.set(STORAGE_KEY, JSON.stringify({ ...scored, activity: "Large Turns | Bumps", brief: { intent: v2 } }));
 const sc2 = text(renderToString(<ATExam maSessions={[]} mentorAssessments={{}} onSaved={noop} />));
+ok(sc2.includes("Scored on what you said") && sc2.includes("cannot see the skier"), "scorecard: the words-only limit is stated on every AI card (10/19)");
 ok(sc2.includes("Ideal (from the task)") && sc2.includes("large bumps") && sc2.includes(v2.attempt), "scored exam (v2 brief): reveal shows ideal, terrain and what the peer was trying to do");
 mem.set(STORAGE_KEY, JSON.stringify({ ...scored, phase: "dialog", brief: { intent: v2 }, attempts: [] }));
 const dl = text(renderToString(<ATExam maSessions={[]} mentorAssessments={{}} onSaved={noop} />));
 ok(dl.includes("That answer made no sense — ask again"), "dialog: a peer reply can be regenerated");
+mem.set(STORAGE_KEY, JSON.stringify({ ...scored, phase: "prescribe", brief: { intent: v2 }, attempts: [] }));
+const pr = text(renderToString(<ATExam maSessions={[]} mentorAssessments={{}} onSaved={noop} />));
+ok(pr.includes("Being assessed here") && pr.includes("quality and accuracy of desired skiing outcomes"), "prescribe: the MA learning outcome sits under the box (Chris 10/19)");
+mem.set(STORAGE_KEY, JSON.stringify({ ...scored, phase: "present", brief: { intent: v2 }, attempts: [] }));
+const pe = text(renderToString(<ATExam maSessions={[]} mentorAssessments={{}} onSaved={noop} />));
+ok(pe.includes("rooted in physics and biomechanics"), "present: both learning outcomes sit under the box");
 mem.set(STORAGE_KEY, JSON.stringify({ ...scored, phase: "dialog", brief: { intent: v2 }, attempts: [], dialogMessages: [{ role: "user", content: "q" }] }));
 ok(!text(renderToString(<ATExam maSessions={[]} mentorAssessments={{}} onSaved={noop} />)).includes("ask again"), "dialog: no regenerate button while the last turn is Mark's");
 mem.delete(STORAGE_KEY);

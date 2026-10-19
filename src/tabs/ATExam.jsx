@@ -27,6 +27,12 @@ const isFailedAttempt = isFailedRun;
  * Props: maSessions (for scorer comparison), mentorAssessments (Config._MENTOR_ASSESSMENTS),
  * onSaved(session) so the app can add it to its in-memory list.
  */
+// The two Learning Outcomes the AT form assesses (reference/at-ma-tu-assessment-form-2026.md). Chris 10/19 27:31: "put the learning
+// outcomes actually being assessed under the box and read them as you type — if a paragraph doesn't speak to quality and
+// accuracy of desired outcomes, it doesn't matter what the scores are; you didn't meet the outcome."
+const LO_MA = "Movement Analysis: demonstrates the ability to analyze advanced skiing while addressing the quality and accuracy of desired skiing outcomes to enhance a clinic participant's skiing.";
+const LO_TU = "Technical Understanding: uses technical expertise to describe how technical, tactical and equipment interactions, rooted in physics and biomechanics, are reflective of contemporary skiing to enhance participants' knowledge.";
+
 export default function ATExam({ maSessions, mentorAssessments, onSaved }) {
   const [exam, setExam] = useState(loadExam);
   const [loading, setLoading] = useState(false);
@@ -245,6 +251,7 @@ export default function ATExam({ maSessions, mentorAssessments, onSaved }) {
           <Review title="Peer dialog">{exam.dialogMessages.map((m) => `${m.role === "user" ? "Mark" : "Peer"}: ${m.content}`).join("\n")}</Review>
           <Thread messages={exam.prescriptionDialog} me={C.mark} them={C.peer} meLabel="Mark (trainer)" themLabel={exam.who || "Peer"} loading={loading} loadingText="Peer is thinking…" maxHeight={260} />
           {exam.prescriptionDialog[exam.prescriptionDialog.length - 1]?.role === "assistant" && <Hint style={{ marginBottom: 8 }}><button type="button" disabled={loading} onClick={() => regeneratePeer("prescriptionDialog", true)} style={{ background: "none", border: "none", color: C.peer, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, padding: 0 }}>↻ That answer made no sense — ask again</button></Hint>}
+          <Hint style={{ marginBottom: 8, fontStyle: "italic" }}>Being assessed here (Chris, 10/19 — read it as you type): {LO_MA}</Hint>
           <Composer value={exam.drafts.prescribe} onChange={(v) => setDraft("prescribe", v)} onSend={(t) => askPeer("prescriptionDialog", t, true)} disabled={loading} tone={TONE} sendLabel="Say" placeholder={exam.prescriptionDialog.length ? "Continue — answer their question or add the detail they're missing…" : "Deliver your prescription to the instructor…"} />
           <Unsent draft={exam.drafts.prescribe} verb="Say" />
           <div style={{ display: "flex", gap: 6 }}>
@@ -261,6 +268,7 @@ export default function ATExam({ maSessions, mentorAssessments, onSaved }) {
           <Hint style={{ marginBottom: 8 }}>The examiner heard the dialog and the prescription. Now the technical why: observations by phase, the cascade and root cause, why this task at the biomechanics level, why this terrain, how it serves the subject's intent.</Hint>
           <Review title="What you told the peer (prescription)">{exam.prescriptionDialog.map((m) => `${m.role === "user" ? "Mark" : "Peer"}: ${m.content}`).join("\n")}</Review>
           <Review title="Your private notes (examiner doesn't see these)">{`Observations: ${exam.observations}\n\nRoot cause: ${exam.rootCause}`}</Review>
+          <Hint style={{ marginBottom: 8, fontStyle: "italic" }}>Being assessed here (Chris, 10/19 — read it as you type): {LO_MA} {LO_TU}</Hint>
           <Field label="Examiner – Present">
             <Textarea value={exam.presentation} onChange={(v) => upd({ presentation: v })} style={{ minHeight: 160, fontSize: 14, lineHeight: 1.7 }} placeholder="Observed by phase — ski and body… Primary fundamental and the cascade… Why this IDP task, why this terrain… How it serves their intent." />
           </Field>
