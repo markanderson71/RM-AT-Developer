@@ -28,6 +28,15 @@ const ss = IDP.findTask(tasks, 'sideslips with edge set'); assert.equal(ss.focus
 assert.ok(IDP.atTasks(tasks).length >= 25 && IDP.atTasks(tasks).every((t) => t.levels.includes('LEVEL III')));
 assert.ok(IDP.renderTask(dst).startsWith('IDP TASK: Dynamic Short Turns') && IDP.renderTask(dst).includes('Ski performance:\n- '));
 assert.equal(IDP.findTask(tasks, 'Short Turns | Bumps (variant A)')?.name, 'Short Turns | Bumps (variant A)');
+// 10/19: the national activities list (the current standard) parses through the same parser; the IDP above is legacy
+{
+  const nat = IDP.parseIdp(readFileSync(new URL('../reference/national-alpine-activities-2026.md', import.meta.url), 'utf8'));
+  assert.equal(nat.length, 53, `53 national activities (got ${nat.length})`); assert.equal(IDP.atTasks(nat).length, 20, 'Level 3 has 20');
+  const d = IDP.findTask(nat, 'Dynamic Short Radius Turns'); assert.deepEqual(d.levels, ['LEVEL III']); assert.ok(d.ski.length >= 2 && d.body.length >= 2 && d.terrain[0].startsWith('Advanced Blue'));
+  assert.ok(IDP.renderTask(d).startsWith('IDP TASK: Dynamic Short Radius Turns') && IDP.renderTask(d).includes('Activity:'));
+  assert.deepEqual(IDP.findTask(nat, 'Basic Parallel Turns').levels, ['LEVEL I', 'LEVEL II', 'LEVEL III']);
+  assert.equal(IDP.findTask(nat, 'Short Turns | Bumps (variant A)')?.name, 'Dynamic Short Radius Turns in Moguls');   // old IDP name → national
+}
 assert.equal(IDP.findTask(tasks, ''), null);
 ok('IDP: 44 tasks parsed with focus / ski / body / terrain; AT pool is Level III only');
 
@@ -39,34 +48,36 @@ const seen = new Set(Array.from({ length: 200 }, (_, k) => `${PB.dealIntent(`x${
 {
   const { parseIdp } = await import('../src/lib/idp.js');
   const T = await import('../src/lib/terrain.js');
-  const tasks = parseIdp(readFileSync(new URL('../reference/skiing-idp-2025.md', import.meta.url), 'utf8')).filter((t) => t.levels.includes('LEVEL III'));
-  const find = (n) => tasks.find((t) => t.name.toLowerCase().includes(n.toLowerCase()));
+  const tasks = parseIdp(readFileSync(new URL('../reference/national-alpine-activities-2026.md', import.meta.url), 'utf8')).filter((t) => t.levels.includes('LEVEL III'));
+  const find = (n) => tasks.find((t) => t.name.toLowerCase() === n.toLowerCase()) || tasks.find((t) => t.name.toLowerCase().includes(n.toLowerCase()));
   const deals = (ctx, n = 60) => Array.from({ length: n }, (_, k) => PB.dealBrief(`s${k}`, ctx));
   // profile detection: task line sets it, typed conditions win
   assert.equal(T.profileFor({ task: find('Large Turns | Bumps'), activity: 'Large Turns | Bumps' }), 'large_bumps');
-  assert.equal(T.profileFor({ task: find('Short Turns | Bumps (variant A)'), activity: 'Short Turns | Bumps' }), 'small_bumps');
-  assert.equal(T.profileFor({ task: find('Variable Conditions and Terrain (variant A)'), conditions: '8" of powder' }), 'soft');
-  assert.equal(T.profileFor({ task: find('Variable Conditions and Terrain (variant B)') }), 'ungroomed_steep');
-  assert.equal(T.profileFor({ task: find('Carved Long Turns'), conditions: 'groomed black, firm' }), 'firm');
-  assert.equal(T.profileFor({ task: find('Carved Long Turns'), conditions: 'groomed black' }), 'steep_groomed');
-  assert.equal(T.profileFor({ task: find('Wedge Turn') }), 'mild_groomed');
+  assert.equal(T.profileFor({ task: find('Short Swing Turns in Moguls'), conditions: 'tight blue bumps', activity: 'Short Swing Turns in Moguls' }), 'small_bumps');
+  assert.equal(T.profileFor({ task: find('Large Radius Turns in Ungroomed Snow'), conditions: '8" of powder' }), 'soft');
+  assert.equal(T.profileFor({ task: find('Medium-Short-Medium Radius Turns in Ungroomed Snow') }), 'ungroomed_steep');
+  assert.equal(T.profileFor({ task: find('Dynamic Large Radius Turns'), conditions: 'groomed black, firm' }), 'firm');
+  assert.equal(T.profileFor({ task: find('Dynamic Large Radius Turns'), conditions: 'groomed black' }), 'steep_groomed');
+  assert.equal(T.profileFor({ task: find('Wedge Christie Turns') }), 'mild_groomed');
   // the ideal comes from the task's own lines
-  assert.deepEqual(T.outcomesFor(find('Pivot Slips'), 'mild_groomed'), ['corridor']);
-  assert.ok(T.outcomesFor(find('Dynamic Parallel Turn'), 'mild_groomed').includes('shape_speed'));
+  assert.deepEqual(T.outcomesFor(find('Pivot Slips'), 'mild_groomed'), ['contact']);
+  for (const [q, want] of [['Short turns in bumps', 'Dynamic Short Radius Turns in Moguls'], ['Parallel Skiing Variable Terrain', 'Medium-Short-Medium Radius Turns in Ungroomed Snow'], ['Carved Long Turns', 'Dynamic Large Radius Turns'], ['White Pass Turn', 'Whitepass'], ['Pivot Slips', 'Pivot Slips']]) assert.equal(IDP.findTask(tasks, q)?.name, want, q);   // old names / free text → national
+  assert.ok(T.outcomesFor(find('Dynamic Parallel Turns'), 'mild_groomed').includes('shape_speed'));
   assert.ok(!T.outcomesFor(find('Hop Turns'), 'mild_groomed').includes('line'), '"fall line" is not a line choice');
-  assert.ok(T.outcomesFor(find('Short Turns | Bumps (variant A)'), 'small_bumps').includes('line'));
-  assert.ok(T.outcomesFor(find('Stem Christie'), 'mild_groomed').includes('contact'));
+  assert.ok(T.outcomesFor(find('Dynamic Short Radius Turns in Moguls'), 'large_bumps').includes('line'));
+  assert.ok(T.outcomesFor(find('Basic Parallel Turns'), 'mild_groomed').includes('contact'));
   // every AT task × every profile deals a complete brief, deterministic per seed
   for (const t of tasks) for (const prof of Object.keys(T.PROFILES)) { const ideals = T.outcomesFor(t, prof); assert.ok(ideals.length, t.name); for (const i of ideals) assert.ok(T.attemptsFor(i, prof).length >= 2, `${i} × ${prof}`); }
   for (const t of tasks) { const ctx = { task: t, activity: t.name }; const d = PB.dealBrief('seed', ctx); assert.ok(PB.isV2(d) && d.attempt && T.PROFILES[d.profile] && T.OUTCOMES[d.ideal], t.name); assert.deepEqual(d, PB.dealBrief('seed', ctx)); }
   // steeps never deal speed; bumps deal the bump; crud never deals carve
-  const steep = { task: find('Carved Long Turns'), conditions: 'groomed black', activity: 'Carved Long Turns' };
+  const steep = { task: find('Dynamic Large Radius Turns'), conditions: 'groomed black', activity: 'Dynamic Large Radius Turns' };
   for (const d of deals(steep)) { assert.notEqual(d.ski, 'carve' === d.ski && false); assert.match(PB.renderPeerBrief({ intent: d, who: 'L3', activity: 'x' }), /NOT trying to carry more speed/); }
   for (const d of deals({ task: find('Large Turns | Bumps'), activity: 'Large Turns | Bumps' })) { assert.equal(d.profile, 'large_bumps'); assert.match(PB.renderPeerBrief({ intent: d, who: 'L3', activity: 'x' }), /dealing with the bump/); assert.ok(!['carve', 'bend_exit', 'smooth_arc'].includes(d.ski), d.ski); }
-  for (const d of deals({ task: find('Performance Medium Turns'), conditions: 'heavy crud', activity: 'Performance Medium Turns' })) { assert.equal(d.profile, 'variable'); assert.ok(!['carve', 'bend_exit'].includes(d.ski), d.ski); }
-  for (const d of deals({ task: find('Variable Conditions and Terrain (variant A)'), conditions: 'powder', activity: 'Variable' })) assert.ok(!['carve', 'bend_exit', 'push'].includes(d.ski), d.ski);
+  for (const d of deals({ task: find('Dynamic Large Radius Turns'), conditions: 'heavy crud', activity: 'Dynamic Large Radius Turns' })) { assert.equal(d.profile, 'ungroomed_steep', 'crud on advanced/black terrain'); assert.ok(!['carve', 'bend_exit'].includes(d.ski), d.ski); }
+  for (const d of deals({ task: find('Basic Parallel Turns'), conditions: 'heavy crud', activity: 'Basic Parallel Turns' })) { assert.equal(d.profile, 'variable', 'crud on easy blue'); assert.ok(!['carve', 'bend_exit'].includes(d.ski), d.ski); }
+  for (const d of deals({ task: find('Large Radius Turns in Ungroomed Snow'), conditions: 'powder', activity: 'Variable' })) assert.ok(!['carve', 'bend_exit', 'push'].includes(d.ski), d.ski);
   // a re-deal (nonce) changes the attempt without changing the run
-  const ctx = { task: find('Dynamic Short Turns'), activity: 'Dynamic Short Turns' };
+  const ctx = { task: find('Dynamic Short Radius Turns'), activity: 'Dynamic Short Radius Turns' };
   const seen = new Set(Array.from({ length: 12 }, (_, n) => PB.dealBrief('z', ctx, n).attempt)); assert.ok(seen.size >= 2); assert.equal(PB.dealBrief('z', ctx, 3).profile, PB.dealBrief('z', ctx, 0).profile);
   // the brief carries the three parts; the reveal shows them; a v1 brief (old saved exam) still renders
   const d = PB.dealBrief('z', ctx); const text = PB.renderPeerBrief({ intent: d, who: 'L3', activity: 'Dynamic Short Turns', conditions: 'groomed blue' });

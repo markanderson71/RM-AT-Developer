@@ -20,6 +20,7 @@
     "zoom": "node scripts/zoom.mjs",
     "test:zoom": "node scripts/selftest-zoom.mjs",
     "ingest:scores": "node scripts/ingest-scores.mjs",
+    "retire:doc": "node scripts/retire-doc.mjs",
     "test:ingest": "node scripts/selftest-ingest.mjs",
     "test:journal": "node scripts/selftest-journal.mjs",
     "migrate:sheet": "node scripts/migrate-sheet.mjs",

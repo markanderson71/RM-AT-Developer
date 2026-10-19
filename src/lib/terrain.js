@@ -9,13 +9,13 @@
 //                verifies against the video: intent vs. what the body actually did.
 
 export const OUTCOMES = {
-  shape_speed: { text: "control my speed through the shape of the turn", peer: "controlling speed with turn shape, not by skidding", match: /control(s|ling)? speed|speed (control|through|with) (turn )?shape|turn shape controls speed|speed does not get out of control/i },
-  rhythm_size: { text: "keep a consistent rhythm and turn size", peer: "same rhythm, same size, turn after turn", match: /consistent (rhythm|size|speed and size|rhythm and size)|rhythm of short turns|turns of consistent|same time and rate|similar for all turns/i },
+  shape_speed: { text: "control my speed through the shape of the turn", peer: "controlling speed with turn shape, not by skidding", match: /control(s|ling)? speed|speed (control|through|with) (turn )?shape|speed (is )?managed through (round )?turn shape|turn shape (controls|supporting a consistent) speed|speed does not get out of control|controlled speed/i },
+  rhythm_size: { text: "keep a consistent rhythm and turn size", peer: "same rhythm, same size, turn after turn", match: /consistent (rhythm|size|speed and size|rhythm and size|turns)|rhythm of short turns|turns of consistent|same time and rate|similar for all turns|round, consistent/i },
   corridor: { text: "hold the corridor", peer: "staying in my lane and keeping the turns inside the corridor", match: /corridor|lane|cat track|snowcat tracks wide|distance across the fall line/i },
   line: { text: "pick a line and hold it", peer: "choosing a line over, against and around the bumps and sticking to it", match: /(?<!fall )\bline\b|over, against, and around|line choice/i },
   contact: { text: "keep the skis on the snow", peer: "keeping the skis in contact with the snow the whole way", match: /contact with (the )?snow|skis maintain contact/i },
-  flow: { text: "keep my momentum and let the turns flow one into the next", peer: "keeping the skis moving and the turns flowing", match: /flow (smoothly|with speed)|linked turns that flow|flows? smoothly/i },
-  round: { text: "make complete, round turns", peer: "round, finished turns", match: /round,? (linked|carved|brushed)|round(ed)? turns|completed turns|complete(d)? turn/i },
+  flow: { text: "keep my momentum and let the turns flow one into the next", peer: "keeping the skis moving and the turns flowing", match: /flow (smoothly|with speed)|linked turns that flow|flows? smoothly|rhythm, flow|continuity/i },
+  round: { text: "make complete, round turns", peer: "round, finished turns", match: /round,? (linked|carved|brushed|consistent|connected)|round(ed)? (turns|arcs)|round turn shape|completed turns|complete(d)? turn/i },
 };
 export const OUTCOME_ORDER = ["shape_speed", "rhythm_size", "corridor", "line", "contact", "flow", "round"];
 
@@ -35,8 +35,9 @@ export function profileFor({ task, conditions, activity } = {}) {
   const cond = String(conditions || "").toLowerCase();
   const terrain = `${task?.name || activity || ""} ${(task?.terrain || []).join(" ")}`.toLowerCase();
   const bumps = /bump|mogul/.test(`${terrain} ${cond}`);
-  const large = /large|big|moderately formed|black/.test(bumps ? `${terrain} ${cond}` : "");
-  const steep = /black|steep|double black/.test(`${terrain} ${cond}`);
+  // bump size: what Mark typed decides ("tight blue bumps" / "large bumps"); the task line only when he typed nothing about size
+  const large = bumps && (/small|tight|short|little/.test(cond) ? false : /large|big|huge|deep troughs/.test(cond) ? true : /large|big|moderately formed|black/.test(terrain));
+  const steep = /\bsteep\b(?!er)|advanced|(?<!gentle |easy )\bblack\b|double black/i.test(`${terrain} ${cond}`);   // "steeper green", "gentle black" are not steep
   const crudTyped = /crud|chop|cut ?up|tracked[- ]?out|tracked/.test(cond);          // what Mark typed: crud beats "heavy"/"soft" in the same phrase
   const soft = !crudTyped && /powder|\bpow\b|fresh|deep|soft|heavy|slush|wind ?buff/.test(cond);
   const crud = crudTyped || /variable|irregular|ungroomed/.test(`${cond} ${terrain}`);
