@@ -71,6 +71,7 @@ const seen = new Set(Array.from({ length: 200 }, (_, k) => `${PB.dealIntent(`x${
   // the brief carries the three parts; the reveal shows them; a v1 brief (old saved exam) still renders
   const d = PB.dealBrief('z', ctx); const text = PB.renderPeerBrief({ intent: d, who: 'L3', activity: 'Dynamic Short Turns', conditions: 'groomed blue' });
   for (const re of [/THE IDEAL/, /THE TERRAIN/, /WHAT YOU WERE TRYING TO DO WITH YOUR BODY/, new RegExp(d.attempt.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), /don't argue/]) assert.match(text, re);
+  assert.match(text, /anything I can clarify/); assert.match(text, /change in ski performance, the tactic, the body movement/); assert.match(text, /not a test you run on him/);
   const rv = PB.revealIntent({ intent: d, extraction: null, dialogMessages: [] }); assert.ok(rv.v2 && rv.v2.attempt === d.attempt && rv.v2.terrain);
   const v1 = PB.dealIntent('seed-a'); assert.ok(!PB.isV2(v1) && PB.intentText(v1) && !PB.revealIntent({ intent: v1, dialogMessages: [] }).v2); assert.match(PB.renderPeerBrief({ intent: v1, who: 'L3', activity: 'x' }), /On this run you were trying to/);
   console.log('ok   peer brief v2: ideal from the IDP task · terrain profile (conditions win) · body attempt; steeps never speed, bumps deal the bump, crud/powder never carve; re-deal; v1 still renders');

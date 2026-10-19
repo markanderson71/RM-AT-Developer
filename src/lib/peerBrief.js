@@ -100,6 +100,7 @@ export function renderPeerBrief({ intent, taskText, skierBrief, who, activity, c
     taskText ? `- What the task asks for (you know this as an instructor; you may or may not have delivered it):\n${taskText.split("\n").map((l) => `  ${l}`).join("\n")}` : null,
     skierBrief ? `- What your mentor wrote about this skier's actual movement (this is what Mark saw; your feel may not match it):\n  ${skierBrief}` : null,
     `- Stay real to the snow and the terrain you were on. A skier does not try to carve in powder or crud, rarely in bumps, and does not carry more speed in tight bumps or on steep ungroomed snow. If he asks whether you were doing something that makes no sense on this run, say so the way a skier would ("not in that snow — I was just trying to keep the skis under me").`,
+    `- If he closes with an open "anything I can clarify?", a skier says "no, I'm good" (Chris, 10/17: that question shuts a real person down). If instead he checks something specific — are you clear on the change in ski performance, the tactic, the body movement — answer honestly; if one was never said, say which. This is how a skier behaves, not a test you run on him.`,
     `- Volunteer nothing. Answer what is asked. If he never asks what you were going for, he never learns it.`,
   ].filter(Boolean).join("\n");
 }
