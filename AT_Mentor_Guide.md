@@ -9,7 +9,8 @@
 | Score Mark's latest MA | **MA History** | Read the transcript, tap your six scores, Submit. The AI's score appears only after yours. |
 | Give Mark feedback on an MA | **MA History** | Comment thread under each session. Your comments become statements the scorer can cite. |
 | Set the bar for everything the AI does | **Progress** → *Your Development Assessment of Mark* | Four fields, autosaved. The examiner probes where you say to probe. |
-| Approve what you said on a recorded call | **Progress** → *Statements from your calls* | Approve / Edit / Delete each one. Nothing is used until you approve it. |
+| Approve what you said on a recorded call | **Progress** → *Waiting for your OK* | Approve / Edit / Delete each one. Nothing is used until you approve it. |
+| Review the draft Technical Manual | **Progress** → *Waiting for your OK* → manual sections | Select a section, approve; delete what you don't assess to. |
 | See how often the AI agrees with you | **Progress** → *Agreement* | Per line: exact and within-one, blind cards only. |
 | Read Mark's reflections and give a depth read | **Journal** | Open an entry; tap Surface / Connecting / Integrated; comment. |
 | Set themes, do a checkpoint review, watch videos | old app | Unchanged until those tabs move over. |
@@ -68,6 +69,14 @@ Mark records your calls. The AI pulls out the things you said that define AT-lev
 - **Approve** makes it retrievable and citable. **Edit** rewords it (stays pending). **Delete** removes it for good.
 
 Start with the starred items — they are what the scorer is still missing.
+
+### 5. Draft Alpine Technical Manual (Progress, same list)
+
+The 2026-10-31 draft of the Alpine Technical Manual is waiting in the same list, after your calls, one group per section of the manual (page number on each item). It is PSIA's wording, not yours: once approved it is cited as "PSIA ATM (draft)" and sits with the other PSIA material, never in your slot. Nothing from it is used until you approve it.
+
+- **Select section** ticks every item in that section; **Approve N selected** approves them in one go. Read, delete what you don't assess to or isn't settled, approve the rest.
+- **Replaces an earlier statement?** shows current PSIA text with overlapping tags — tick one only if the draft wording should replace it; otherwise both stay.
+- Start with Skiing Analysis and the Fundamentals. Mark has a one-page list of what the draft changes for the scorer, with five questions for you (integration vs blend, the three forms of cause and effect, DIRT + direction, *steered*, drills in a prescription).
 
 ---
 

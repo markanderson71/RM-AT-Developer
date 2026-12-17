@@ -127,13 +127,23 @@ export const PRIORITY = { "zoom:2026-09-18": ["00:42:23", "00:49:35"] };
 export const isPriority = (p) => (PRIORITY[p.source_ref] || []).some((t) => String(p.timestamp || "").startsWith(t));
 export const secOf = (t) => { const m = String(t || "").match(/(\d+):(\d+)(?::(\d+))?/); return m ? (m[3] != null ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : Number(m[1]) * 60 + Number(m[2])) : 0; };
 
-/** Group by call, call order inside; priority items float to the top of their call. */
+/**
+ * Group by call (newest first), call order inside; priority items float to the top of their call. Draft-manual
+ * sections (§6.8, `doc`) come after the calls, in review order (group_order), document order inside.
+ */
 export function groupPending(pending) {
   const groups = new Map();
   for (const p of pending || []) { if (!groups.has(p.source_ref)) groups.set(p.source_ref, []); groups.get(p.source_ref).push(p); }
-  return [...groups.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([ref, items]) => ({
-    ref, title: items[0]?.call_title || ref, date: items[0]?.date || null,
-    items: items.slice().sort((a, b) => (isPriority(b) ? 1 : 0) - (isPriority(a) ? 1 : 0) || secOf(a.timestamp) - secOf(b.timestamp)),
+  const rank = ([ref, items]) => (items[0]?.doc ? [1, items[0].group_order ?? 99, items[0].page ?? 0, ref] : [0, 0, 0, ref]);
+  return [...groups.entries()].sort((a, b) => {
+    const [x, y] = [rank(a), rank(b)];
+    if (x[0] !== y[0]) return x[0] - y[0];
+    if (x[0] === 0) return y[3].localeCompare(x[3]);
+    return x[1] - y[1] || x[2] - y[2] || x[3].localeCompare(y[3]);
+  }).map(([ref, items]) => ({
+    ref, title: items[0]?.call_title || ref, date: items[0]?.date || null, doc: !!items[0]?.doc,
+    // Array.prototype.sort is stable: document chunks keep the server's order (metadata.sec); calls sort by time.
+    items: items[0]?.doc ? items.slice() : items.slice().sort((a, b) => (isPriority(b) ? 1 : 0) - (isPriority(a) ? 1 : 0) || secOf(a.timestamp) - secOf(b.timestamp)),
   }));
 }
 /** What Chris does with the batch — the §17 "extraction quality" numbers, kept per browser. */

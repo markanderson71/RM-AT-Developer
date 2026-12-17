@@ -40,13 +40,16 @@ export default function ChunkApproval({ viewer, onAuth }) {
 
   const approveSelected = async () => {
     const ids = [...selected]; if (!ids.length) return;
-    setBulk(`Approving ${ids.length}…`);
+    // Each approval embeds one chunk; a whole manual section is sent in batches so no request runs long.
+    const BATCH = 15; const failed = [];
     try {
-      const r = await chunkAction("approve", viewer.key, { ids });
-      for (const x of r.results || [r]) if (!x.error) done(x.id, { action: "approve", type: state.pending.find((p) => p.id === x.id)?.type, bulk: true });
-      const failed = (r.results || []).filter((x) => x.error);
+      for (let i = 0; i < ids.length; i += BATCH) {
+        setBulk(`Approving ${Math.min(i + BATCH, ids.length)} of ${ids.length}…`);
+        const r = await chunkAction("approve", viewer.key, { ids: ids.slice(i, i + BATCH) });
+        for (const x of r.results || [r]) { if (x.error) failed.push(x); else done(x.id, { action: "approve", type: state.pending.find((p) => p.id === x.id)?.type, bulk: true }); }
+      }
       setBulk(failed.length ? `${failed.length} could not be approved: ${failed[0].error}` : "");
-    } catch (e) { setBulk(`Couldn't approve: ${e.message}`); }
+    } catch (e) { setBulk(`Couldn't approve (${ids.length - failed.length} may have gone through — refresh): ${e.message}`); }
   };
 
   const tally = tallyDecisions(log);
@@ -55,7 +58,7 @@ export default function ChunkApproval({ viewer, onAuth }) {
   return (
     <Card style={{ borderLeft: `3px solid ${TONE}` }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: TONE }}>Statements from your calls — waiting for your OK{state.pending.length ? ` (${state.pending.length})` : ""}</div>
+        <div style={{ fontSize: 15, fontWeight: 700, color: TONE }}>Waiting for your OK — call statements{state.pending.some((p) => p.doc) ? " and draft manual text" : ""}{state.pending.length ? ` (${state.pending.length})` : ""}</div>
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
           {isMentor && selected.size > 0 && <Button tone={TONE} onClick={approveSelected} disabled={!!bulk} style={{ padding: "5px 12px", fontSize: 12 }}>Approve {selected.size} selected</Button>}
           <button type="button" onClick={reload} style={{ background: "none", border: "none", color: C.dim, fontSize: 12, cursor: "pointer" }}>refresh</button>
@@ -75,7 +78,16 @@ export default function ChunkApproval({ viewer, onAuth }) {
 
       {groups.map((g) => (
         <div key={g.ref} style={{ marginTop: 10 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.body, marginBottom: 4 }}>{g.title}{g.date ? <span style={{ color: C.dim, fontWeight: 500 }}> · {g.date}</span> : null} <span style={{ color: C.dim, fontWeight: 500 }}>· {g.items.length}</span></div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.body, marginBottom: 4, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <span>{g.title}{g.date ? <span style={{ color: C.dim, fontWeight: 500 }}> · {g.date}</span> : null} <span style={{ color: C.dim, fontWeight: 500 }}>· {g.items.length}</span></span>
+            {isMentor && g.doc && g.items.some((p) => (p.reviewer || p.author) === viewer.key) && (
+              <label style={{ fontSize: 11, fontWeight: 500, color: C.dim, display: "flex", gap: 4, alignItems: "center", cursor: "pointer" }}>
+                <input type="checkbox" checked={g.items.every((p) => selected.has(p.id))} onChange={(e) => setSelected((s) => { const n = new Set(s); for (const p of g.items) e.target.checked ? n.add(p.id) : n.delete(p.id); return n; })} />
+                select section
+              </label>
+            )}
+          </div>
+          {g.doc && <Hint style={{ marginBottom: 6 }}>Draft Alpine Technical Manual — PSIA's wording, cited as "PSIA ATM (draft)", never as yours. Approve what reflects the standard you assess to; delete what doesn't, or isn't settled yet. Select the section to approve it at once.</Hint>}
           {g.items.some(isPriority) && <div style={{ fontSize: 11, color: C.amber, marginBottom: 6 }}>★ Start with the starred ones — they are the two Evaluate statements the scorer is still missing (what the comparison has to contain).</div>}
           {g.items.map((p) => <Pending key={p.id} p={p} viewer={viewer} selected={selected.has(p.id)} onSelect={(v) => setSelected((s) => { const n = new Set(s); v ? n.add(p.id) : n.delete(p.id); return n; })} onDone={done} onPatch={patch} />)}
         </div>
@@ -91,7 +103,7 @@ export default function ChunkApproval({ viewer, onAuth }) {
 
 function Pending({ p, viewer, selected, onSelect, onDone, onPatch }) {
   const isMentor = viewer.role === "mentor";
-  const mine = isMentor && p.author === viewer.key;
+  const mine = isMentor && (p.reviewer || p.author) === viewer.key;
   const [mode, setMode] = useState("");            // "" | "edit" | "replaces"
   const [text, setText] = useState(p.text);
   const [type, setType] = useState(p.type);
@@ -146,14 +158,14 @@ function Pending({ p, viewer, selected, onSelect, onDone, onPatch }) {
           {p.quote && p.quote.trim() !== p.text.trim() && (
             <div style={{ marginTop: 4, fontSize: 12, color: C.muted, lineHeight: 1.5 }}><b style={{ color: C.dim, fontSize: 10, textTransform: "uppercase", letterSpacing: "0.05em" }}>Heard: </b><i>“{p.quote}”</i>{p.asr_fixes?.length ? <span style={{ color: C.dim }}> — transcript fixes: {p.asr_fixes.map((f) => (typeof f === "string" ? f : `${f.heard || f.from} → ${f.meant || f.to}`)).join("; ")}</span> : null}</div>
           )}
-          {p.text.includes("[") && <Hint style={{ color: C.orange, marginTop: 2 }}>Words in [brackets] were filled in by the AI, not heard — check them.</Hint>}
+          {!p.doc && p.text.includes("[") && <Hint style={{ color: C.orange, marginTop: 2 }}>Words in [brackets] were filled in by the AI, not heard — check them.</Hint>}
           {p.original_text && p.original_text !== p.text && <Hint style={{ marginTop: 2 }}>Edited; the extractor's version is kept underneath.</Hint>}
-          {p.context && <details style={{ marginTop: 4 }}><summary style={{ fontSize: 11, color: C.dim, cursor: "pointer" }}>Context on the call</summary><div style={{ fontSize: 12, color: C.muted, whiteSpace: "pre-wrap", lineHeight: 1.5, marginTop: 3, padding: "4px 8px", borderLeft: `2px solid ${C.faint}` }}>{p.context}</div></details>}
+          {p.context && <details style={{ marginTop: 4 }}><summary style={{ fontSize: 11, color: C.dim, cursor: "pointer" }}>{p.doc ? "Where it is in the draft" : "Context on the call"}</summary><div style={{ fontSize: 12, color: C.muted, whiteSpace: "pre-wrap", lineHeight: 1.5, marginTop: 3, padding: "4px 8px", borderLeft: `2px solid ${C.faint}` }}>{p.context}</div></details>}
 
           {p.replaces_candidates?.length > 0 && (
             <details open={mode === "replaces"} style={{ marginTop: 4 }}>
               <summary style={{ fontSize: 11, color: C.dim, cursor: "pointer" }}>Replaces an earlier statement? {p.replaces_candidates.length} candidate{p.replaces_candidates.length > 1 ? "s" : ""}{replaces.size ? ` · ${replaces.size} chosen` : ""}</summary>
-              <Hint style={{ margin: "3px 0" }}>Tick one only if THIS statement supersedes it — the old one stops being retrieved. A correction never replaces a principle; it refines it (§5.6).</Hint>
+              <Hint style={{ margin: "3px 0" }}>{p.doc ? "Candidates are current PSIA text with overlapping tags (not ranked by meaning). Tick one only if this draft wording should replace it; otherwise both stay retrievable. " : ""}Tick one only if THIS statement supersedes it — the old one stops being retrieved. A correction never replaces a principle; it refines it (§5.6).</Hint>
               {p.replaces_candidates.map((c) => (
                 <label key={c.id} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: 12, color: C.muted, padding: "3px 0" }}>
                   {mine && <input type="checkbox" checked={replaces.has(c.id)} onChange={(e) => setReplaces((s) => { const n = new Set(s); e.target.checked ? n.add(c.id) : n.delete(c.id); return n; })} />}
@@ -168,7 +180,7 @@ function Pending({ p, viewer, selected, onSelect, onDone, onPatch }) {
             {mine && mode !== "edit" && <button type="button" onClick={() => setMode("edit")} disabled={!!busy} style={linkBtn(C.blue)}>Edit</button>}
             {mine && mode === "edit" && <><button type="button" onClick={() => run("edit", "Saving…")} disabled={!!busy || (!edited && !p.hedged)} style={linkBtn(C.blue)}>{busy === "Saving…" ? busy : "Save (keep pending)"}</button><button type="button" onClick={() => { setMode(""); setText(p.text); setType(p.type); setCriteria(p.criteria || []); setSkills(p.skills || []); }} style={linkBtn(C.dim)}>cancel</button></>}
             {(mine || viewer.key === "mark") && <button type="button" disabled={!!busy} onClick={() => { if (window.confirm("Delete this statement? It is removed for good — nothing is kept.")) run("delete", "Deleting…"); }} style={linkBtn(C.red)}>{busy === "Deleting…" ? busy : "Delete"}</button>}
-            {!mine && isMentor && <Hint>By {USERS[p.author]?.name || p.author} — only they can approve it.</Hint>}
+            {!mine && isMentor && <Hint>{p.doc ? `PSIA text for ${USERS[p.reviewer]?.name || p.reviewer} to review` : `By ${USERS[p.author]?.name || p.author}`} — only they can approve it.</Hint>}
           </div>
           {err && <div style={{ fontSize: 12, color: C.red, marginTop: 4 }}>{err}</div>}
         </div>

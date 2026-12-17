@@ -3,10 +3,10 @@
 //   approve  { ids: [...], actor }                                                                           → bulk, no edit/replaces
 //   edit     { id, actor, edit }                                                                             → stays pending
 //   delete   { id | ids, actor }                                                                             → pending only
-// Only the author approves or edits his statements. The candidate may delete obvious junk but never approve or reword.
+// Only the author approves or edits his statements (or, for PSIA draft text, the reviewer named on it — §6.8). The candidate may delete obvious junk but never approve or reword.
 // `actor` is asserted by the client; since session 8 the request must also carry MENTOR_TOKEN (lib/http.js requireToken).
 import { preflight, readBody, fail, requireToken } from '../../lib/http.js';
-import { approveChunk, editPending, deletePending, getChunk } from '../../lib/store.js';
+import { approveChunk, editPending, deletePending, getChunk, reviewerOf } from '../../lib/store.js';
 
 const ACTORS = ['chris', 'gates', 'mike', 'mark'];
 
@@ -26,11 +26,11 @@ export default async function handler(req, res) {
       const c = await getChunk(id);
       if (!c) throw Object.assign(new Error(`chunk ${id} not found`), { status: 404 });
       if (b.action === 'edit') {
-        if (actor !== c.author) throw Object.assign(new Error(`only ${c.author} edits ${c.author}'s statements`), { status: 403 });
+        if (actor !== reviewerOf(c)) throw Object.assign(new Error(`only ${reviewerOf(c)} edits this`), { status: 403 });
         const r = await editPending(id, b.edit || {}, { actor }); return { id, edited: true, text: r.text, criteria: r.criteria, skills: r.skills, type: r.type };
       }
       if (b.action === 'delete') {
-        if (actor !== c.author && actor !== 'mark') throw Object.assign(new Error('not allowed'), { status: 403 });
+        if (actor !== reviewerOf(c) && actor !== 'mark') throw Object.assign(new Error('not allowed'), { status: 403 });
         await deletePending(id); return { id, deleted: true };
       }
       throw Object.assign(new Error('action must be approve | edit | delete'), { status: 400 });

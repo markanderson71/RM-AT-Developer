@@ -23,6 +23,9 @@
     },
     "api/ingest/*.js": {
       "maxDuration": 300
+    },
+    "api/chunks/*.js": {
+      "maxDuration": 120
     }
   }
 }

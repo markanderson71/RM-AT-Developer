@@ -7,3 +7,7 @@ dist
 .env*
 out/
 .DS_Store
+manual-preview.json
+# Unpublished PSIA drafts: this repo is public. Text lives only on the machine that runs the ingest (§6.8).
+reference-pending/*
+!reference-pending/README.md
