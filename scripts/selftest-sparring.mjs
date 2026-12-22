@@ -179,7 +179,7 @@ const bs1 = SP.blendStatus({ connections: [{ fundamental: 'rotary', body_movemen
 const bs2 = SP.blendStatus({ connections: [{ body_movement: 'tipping with too much pressure on the inside ski', quote: 'she was tipping with too much pressure on the inside ski' }] });
 assert.equal(bs2.blendNamed, true, 'two fundamentals read from his own words when the clerk tagged none'); assert.equal(bs2.related, true);
 const bcu = SP.blendCoachUser({ passage: 'P', blend: bs, task: 'T', intent: '' });
-assert.ok(bcu.includes('Fundamentals named: rotary, edging, pressure (two or more)') && bcu.includes('Relationship between them stated: yes') && bcu.includes('Accented / leading fundamental named: rotary') && bcu.includes('THE CHAIN from the blend'));
+assert.ok(bcu.includes('Fundamentals named: rotary, edging, pressure (two or more)') && bcu.includes('Relationship between them stated: yes') && bcu.includes('Accented / leading fundamental named: rotary') && bcu.includes('THE INTEGRATION as the scorer read it') && bcu.includes('THE CHAIN from it'));
 assert.ok(SP.blendCoachUser({ passage: 'P', blend: bs1, task: 'T' }).includes('Relationship between them stated: NO'));
 assert.ok(SP.BLEND_COACH_SYSTEM.includes('how these things are interacting') && SP.BLEND_COACH_SYSTEM.includes('over-reliance on one affects the integration of the others') && SP.BLEND_COACH_SYSTEM.includes('a relationship, not a line'), 'the blend coach carries Chris\'s and the Performance Guide\'s words');
 assert.ok(!('cascadeStatus' in SP) && !SP.CHAIN_STAGES.cascade, 'cascade is gone');

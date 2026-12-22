@@ -48,7 +48,7 @@ ok(mark.includes("no access code set"), "candidate: access-code affordance prese
 const chris = render("chris");
 ok(chris.includes("Your Development Assessment of Mark") && ["What's working", "Consistent gaps", "Progress I've noticed", "Where to challenge or push"].every((l) => chris.includes(l)) && chris.includes("Last updated 2026-09-24"), "mentor: four-field form with his saved text");
 ok(chris.includes("Suggest an assessment") && chris.includes("2 withheld"), "mentor: AI analysis offered; withheld sessions counted");
-ok(chris.includes("Statements from your calls") && chris.includes("Nothing here is used until you approve it"), "mentor: approval view in his voice");
+ok(chris.includes("Waiting for your OK — call statements") && chris.includes("Nothing here is used until you approve it"), "mentor: approval view in his voice");
 ok(chris.includes("Sep 18") && !chris.includes("Sep 22") && chris.includes("2 sessions you haven't scored yet are not shown") && !chris.includes("old-scorer session"), "mentor: trends show only the session he scored; no numbers from the others");
 ok(chris.includes("Recurring coaching gaps") && !chris.includes("hip rotation means") && chris.includes("whole-body rotation means"), "mentor: gap text only from the session he scored");
 ok(!chris.includes("Agreement — AI scorer vs Gates") && chris.includes("Agreement — AI scorer vs Chris") && !chris.includes("Mike"), "mentor: agreement locked to himself");

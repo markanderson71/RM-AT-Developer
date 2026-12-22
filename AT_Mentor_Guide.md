@@ -76,7 +76,8 @@ The 2026-10-31 draft of the Alpine Technical Manual is waiting in the same list,
 
 - **Select section** ticks every item in that section; **Approve N selected** approves them in one go. Read, delete what you don't assess to or isn't settled, approve the rest.
 - **Replaces an earlier statement?** shows current PSIA text with overlapping tags — tick one only if the draft wording should replace it; otherwise both stay.
-- Start with Skiing Analysis and the Fundamentals. Mark has a one-page list of what the draft changes for the scorer, with five questions for you (integration vs blend, the three forms of cause and effect, DIRT + direction, *steered*, drills in a prescription).
+- Start with Skiing Analysis and the Fundamentals.
+- The changes you approved (12/22) are in the scorer: three forms of cause and effect, with fundamental-to-fundamental called *integration*; direction alongside DIRT; *steered* as a ski action; a drill with no change to a skill or movement is a partial prescription. Two were set by default and are yours to overrule: predicting what happens next lifts a line to a 5 but is not needed for a 4; a drill-only prescription counts as partial, not as absent.
 
 ---
 

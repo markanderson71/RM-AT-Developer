@@ -52,7 +52,7 @@ export default function LineDrill({ onSaved }) {
       const prevTry = cur.tries[cur.tries.length - 1] || null;   // the coach sees what he said last time and what it asked — it never asks twice
       const memory = { previous: prevTry?.passage || null, lastAsk: cur.followup || "" };
       if (blend) {   // stage 2: the blend of fundamentals, what it does to the others, and one chain from it
-        setBusy("Coach reading your blend…");
+        setBusy("Coach reading your integration…");
         q = await callClaude([{ role: "user", content: blendCoachUser({ passage: cur.passage, blend, task: cur.task?.name, intent: cur.peerIntent, ...memory }) }], BLEND_COACH_SYSTEM, { max_tokens: 260 });
       } else if (chain) {   // Chain coach: one missing link, Chris's priority, Chris's size — a coach, not an examiner
         setBusy("Coach reading your chain…");
@@ -105,11 +105,11 @@ export default function LineDrill({ onSaved }) {
           {last?.chain && <Hint style={{ marginBottom: 3 }}>Checklist — any order. ✗ means the scorer did not find it, not that you must say it next.</Hint>}
           {last?.blend ? (<>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 6, fontSize: 12 }}>
-              <span style={{ color: last.blend.blendNamed ? C.green : C.red }}>{last.blend.blendNamed ? "✓" : "✗"} Blend named{last.blend.fundamentals.length ? `: ${last.blend.fundamentals.join(" + ")}` : " — which fundamentals?"}</span>
+              <span style={{ color: last.blend.blendNamed ? C.green : C.red }}>{last.blend.blendNamed ? "✓" : "✗"} Two or more fundamentals{last.blend.fundamentals.length ? `: ${last.blend.fundamentals.join(" + ")}` : " — which fundamentals?"}</span>
               <span style={{ color: last.blend.related ? C.green : C.red }}>{last.blend.related ? "✓" : "✗"} Relationship between them</span>
               <span style={{ color: last.blend.accent ? C.green : C.dim }}>{last.blend.accent ? `✓ Accented: ${last.blend.accent}` : "– Which one is she hanging out in? (optional)"}</span>
             </div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: C.dim }}>THE CHAIN FROM THE BLEND</div><Chain status={last.blend.chain} color={def.color} />
+            <div style={{ fontSize: 10, fontWeight: 700, color: C.dim }}>THE CHAIN FROM THE INTEGRATION</div><Chain status={last.blend.chain} color={def.color} />
           </>) : last?.chain && (<>
             <Chain status={last.chain} color={def.color} />
             {last.chains?.length > 1 && (

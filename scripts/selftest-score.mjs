@@ -61,7 +61,27 @@ assert.ok(hasFullScores(stored), 'legacy hasFullScores passes'); assert.equal(st
 // ── session 6: extract v4 facts, speaker guard, exemplar bookkeeping ──
 const { comparisonFacts } = await import('../lib/extractStats.js');
 const { speakerGuard, EXTRACT_VERSION, EXTRACT_SCHEMA } = await import('../lib/prompts/extract.js');
-assert.equal(EXTRACT_VERSION, 4); assert.ok(EXTRACT_SCHEMA.includes('vs_ideal') && EXTRACT_SCHEMA.includes('states_effect_on_observed_performance'));
+assert.equal(EXTRACT_VERSION, 5); assert.ok(EXTRACT_SCHEMA.includes('vs_ideal') && EXTRACT_SCHEMA.includes('states_effect_on_observed_performance'));
+// ── v5 / v2-rag-5d (2026-12-22): the draft-ATM rules Chris approved ──
+assert.ok(['effect_phase', 'predicted_next', 'change_kind', 'activity_only'].every((k) => EXTRACT_SCHEMA.includes(k)), 'v5 fields in the schema');
+{
+  const { EVALUATE_SYSTEM: E, EVALUATE_VERSION: V } = await import('../lib/prompts/evaluate.js');
+  assert.equal(V, 'v2-rag-5d');
+  assert.ok(/fundamental integration/.test(E) && /phase_to_phase/.test(E), 'C&E: three forms, integration named');
+  assert.ok(/predicted_next\) is depth: evidence for a 5, never required for a 4/.test(E), 'predicting the next effect: a 5, never required for a 4');
+  assert.ok(/guided, brushed, steered, carved, skidded/.test(E), 'steered joins the ski actions (guided/brushed kept)');
+  assert.ok(/its DIRT or its direction/.test(E), 'direction alongside DIRT, still not the bar');
+  assert.ok(/activity_only\) is partial however well delivered/.test(E) && /add, reduce or change/.test(E), 'drill-only prescription is partial');
+  assert.ok(/blended relationship/.test(E), "the form's own words stay on desired performances");
+  const { dirtTerms, connectionStats: cs } = await import('../lib/extractStats.js');
+  assert.deepEqual(dirtTerms('hips toward the apex of the next turn'), ['toward the apex']);
+  assert.deepEqual(dirtTerms('the direction of travel down the hill'), [], 'a bare "direction" of travel is not a qualifier');
+  const st = cs({ connections: [
+    { phase: 'initiation', effect_phase: 'finish', body_movement: 'late tipping', ski_performance: 'tails skid', outcome: 'speed', how_stated: true, how_quote: 'because', predicted_next: 'late onto the new edge' },
+    { phase: 'shaping', effect_phase: 'shaping', fundamental: 'rotary', linked_fundamental: 'edging' },
+  ] });
+  assert.equal(st.phase_to_phase, 1); assert.equal(st.predicts_next, 1); assert.equal(st.fundamental_to_fundamental, 1); assert.equal(st.complete, 1);
+}
 const cf = comparisonFacts({ vs_intent: { state: 'made', reference_quote: 'you wanted a guided ski', quote: 'you wanted guided; the top was pivoted' }, vs_ideal: { state: 'made', quote: 'should be rounder' }, outcome_dimensions: ['turn_shape'] });
 assert.equal(cf.vs_intent.state, 'made'); assert.equal(cf.vs_ideal.state, 'partial', '"made" without the ideal quoted is partial'); assert.equal(cf.made, true); assert.equal(cf.both_made, false);
 assert.equal(cf.intent_referenced_quote, 'you wanted a guided ski', 'v3 fields still written');
