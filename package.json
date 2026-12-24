@@ -33,7 +33,8 @@
     "tag:sessions": "node scripts/tag-sessions.mjs",
     "ab": "node scripts/ab-report.mjs",
     "ingest:manual": "node scripts/ingest-manual.mjs",
-    "test:manual": "node scripts/selftest-manual.mjs"
+    "test:manual": "node scripts/selftest-manual.mjs",
+    "approve:manual": "node scripts/approve-manual.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",
