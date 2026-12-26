@@ -67,7 +67,7 @@ export default function WrittenMA({ mentorAssessments, onSaved }) {
         {ytId && <a href={w.videoUrl} target="_blank" rel="noreferrer" style={{ display: "block", marginBottom: 8 }}><img src={`https://img.youtube.com/vi/${ytId}/mqdefault.jpg`} alt="" style={{ width: "100%", maxWidth: 320, borderRadius: 8 }} /></a>}
         {w.videoUrl && <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}><Field label="Skier"><Input value={w.videoSkier} onChange={(e) => upd({ videoSkier: e.target.value })} placeholder="Red jacket, second from left" /></Field><Field label="Time"><Input value={w.videoTime} onChange={(e) => upd({ videoTime: e.target.value })} placeholder="0:32 – 1:15" /></Field></div>}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginBottom: 10 }}>
-          <Field label="Who"><Input value={w.who} onChange={(e) => upd({ who: e.target.value })} placeholder="e.g., L2 candidate" /></Field>
+          <Field label="Who"><Input value={w.who} onChange={(e) => upd({ who: e.target.value })} placeholder="e.g., L3 peer, trainer" /></Field>
           <Field label="Activity"><Input value={w.activity} onChange={(e) => upd({ activity: e.target.value })} placeholder="e.g., Dynamic Short Turns" /></Field>
           <Field label="Conditions"><Input value={w.conditions} onChange={(e) => upd({ conditions: e.target.value })} placeholder="e.g., Groomed blue, firm" /></Field>
         </div>

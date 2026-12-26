@@ -42,7 +42,7 @@ export default function ChatMode({ mode, mentorAssessments, onSaved }) {
       )}
       {chat.messages.length === 0 && !mode.opener && (
         <div style={{ textAlign: "center", padding: "16px", color: C.faint, marginBottom: 8 }}>
-          <div style={{ fontSize: 13, color: C.muted }}>{mode.id === "video" ? "Paste your written analysis of the video, then the coach pushes." : "Try: “I'm leading a clinic tomorrow on carved turns for L2 candidates.” · “What separates an AT prescription from an L3 one?”"}</div>
+          <div style={{ fontSize: 13, color: C.muted }}>{mode.id === "video" ? "Paste your written analysis of the video, then the coach pushes." : "Try: “I'm leading a clinic tomorrow on carved turns for L3 instructors.” · “What separates an AT prescription from an L3 one?”"}</div>
         </div>
       )}
       <Thread messages={chat.messages} me={C.mark} them={mode.color} meLabel="Mark" themLabel="Coach" loading={loading} loadingText="Coach is thinking…" maxHeight={380} />

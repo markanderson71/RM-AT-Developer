@@ -250,3 +250,13 @@ ok('drills: four lines with the scorer\'s units, dealt task, session shape, scor
 ok('drill scoring path wired (drill: true → passage extracted, task + intent as reference)');
 
 console.log(`\nselftest-sparring: ${n} groups passed`);
+
+// 2026-12-26 (Mark): practice skiers are Level 3 certified or above — never Level 1 / 2, a new hire or a guest.
+{
+  const P = await import('../src/lib/sparringPrompts.js');
+  const texts = [P.DRILL_SCENARIO_SYSTEM, ...Object.values(P.DRILLS).map((d) => d.generate), ...Object.values(P).filter((v) => typeof v === 'string')];
+  for (const t of texts) if (/cert level|L1\/L2|new hire, L1/i.test(t)) throw new Error(`a scenario prompt still leaves the skier's level open: ${t.slice(0, 80)}`);
+  if (!/Level 3 certified or above/.test(P.DRILL_SCENARIO_SYSTEM)) throw new Error('scenario system prompt does not fix the level');
+  for (const d of Object.values(P.DRILLS)) if (d.generate && !/Level 3 certified or above/.test(d.generate)) throw new Error(`drill ${d.line} does not fix the level`);
+  console.log('  ok  practice skiers are Level 3 or above in every scenario prompt');
+}
