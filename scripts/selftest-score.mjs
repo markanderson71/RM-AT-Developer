@@ -61,7 +61,7 @@ assert.ok(hasFullScores(stored), 'legacy hasFullScores passes'); assert.equal(st
 // ── session 6: extract v4 facts, speaker guard, exemplar bookkeeping ──
 const { comparisonFacts } = await import('../lib/extractStats.js');
 const { speakerGuard, EXTRACT_VERSION, EXTRACT_SCHEMA } = await import('../lib/prompts/extract.js');
-assert.equal(EXTRACT_VERSION, 5); assert.ok(EXTRACT_SCHEMA.includes('vs_ideal') && EXTRACT_SCHEMA.includes('states_effect_on_observed_performance'));
+assert.equal(EXTRACT_VERSION, 6); assert.ok(EXTRACT_SCHEMA.includes('names_what_is_not_working') && EXTRACT_SCHEMA.includes('identity_claim')); assert.ok(EXTRACT_SCHEMA.includes('vs_ideal') && EXTRACT_SCHEMA.includes('states_effect_on_observed_performance'));
 // ── v5 / v2-rag-5d (2026-12-22): the draft-ATM rules Chris approved ──
 assert.ok(['effect_phase', 'predicted_next', 'change_kind', 'activity_only'].every((k) => EXTRACT_SCHEMA.includes(k)), 'v5 fields in the schema');
 {

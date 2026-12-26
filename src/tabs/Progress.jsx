@@ -14,6 +14,7 @@ import { scoreColor } from "../components/ScoreViews.jsx";
 import { MentorQuote, shortDate } from "./Rationale.jsx";
 import AgreementPanel from "./AgreementPanel.jsx";
 import ChunkApproval from "./ChunkApproval.jsx";
+import Habits from "./Habits.jsx";
 
 const Avatar = ({ u, size = 22 }) => <div style={{ width: size, height: size, borderRadius: "50%", background: `${u.color}20`, border: `1.5px solid ${u.color}40`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.45, fontWeight: 800, color: u.color, flexShrink: 0 }}>{u.name[0]}</div>;
 const Section = ({ tone, title, children, hint }) => (
@@ -44,6 +45,7 @@ export default function Progress({ user, maSessions, journal, config, loaded, on
         : <AssessmentsRead assessments={assessments} loaded={loaded} />}
       {isMentor && <AiAnalysis user={user} sessions={maSessions} entries={journal?.entries || []} mine={assessments[user.key] || {}} onUse={(key, text) => setAppend((a) => ({ key, text, n: (a?.n || 0) + 1 }))} />}
       {isMentor && <ChunkApproval key={`a${tokenTick}`} viewer={user} onAuth={onAuth} />}
+      {!isMentor && <Habits sessions={maSessions} viewer={user} config={config} onConfig={onConfig} />}
       {!isMentor && <RecurringGaps sessions={maSessions} viewer={user} />}
       <Trends sessions={maSessions} viewer={user} />
       {isMentor && <RecurringGaps sessions={maSessions} viewer={user} />}

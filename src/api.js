@@ -285,3 +285,5 @@ export async function saveAssessment(mentorKey, fields, day) {
   return { ok, reason: ok ? "" : "write", all };
 }
 export { parseAssessments };
+/** Session H1: the focus habit, one Config row so it follows Mark across devices. */
+export const saveHabitFocus = (key) => apiUpdate("Config", { id: "_HABIT_FOCUS", data: key });

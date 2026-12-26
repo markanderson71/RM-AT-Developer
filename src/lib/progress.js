@@ -4,6 +4,7 @@
 import { scorecard, LINES } from "./scorecard.js";
 import { parseGap } from "../../lib/coaching.js";
 import { mentorCites } from "./cites.js";
+import { measureHabits, HABIT, DEFAULT_FOCUS } from "../../lib/habits.js";
 
 // ── Development Assessment (Config._MENTOR_ASSESSMENTS, one JSON blob keyed by mentor) ───────────────────────────────
 // The three original fields, plus the fourth Mark asked for in session 8: where the mentor wants him challenged or pushed.
@@ -207,4 +208,37 @@ export function drillHistory(drills) {
     const avg = (xs) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
     return { line, items, n: items.length, best: scores.length ? Math.max(...scores) : null, recent: avg(last3), early: avg(first3), complete: items.filter((i) => i.unitComplete).length };
   }).sort((a, b) => b.n - a.n);
+}
+
+// ── Habit indicators (session H1, 2026-12-26) ───────────────────────────────────────────────────────────────────────
+const FOCUS_KEY = "at_habit_focus";
+/** The focus habit: the Config row wins (it follows Mark across devices), then this browser, then the default. */
+export function habitFocus(config) {
+  let local = null; try { local = globalThis.localStorage?.getItem(FOCUS_KEY) || null; } catch { /* ignore */ }
+  const k = config?._HABIT_FOCUS || local;
+  return HABIT[k] ? k : DEFAULT_FOCUS;
+}
+export const rememberFocus = (k) => { try { globalThis.localStorage?.setItem(FOCUS_KEY, k); } catch { /* ignore */ } };
+
+/**
+ * Every scored piece of work as a habit rep, oldest → newest: full 2026-form sessions (read off the stored extraction)
+ * and line drills (read at the try, saved with the drill). A session whose extraction was shed to fit the Sheet cell
+ * is returned in `unread` — rescoring it in MA History stores the extraction again. Sealed sessions contribute nothing.
+ */
+export function habitReps(sessions, viewer) {
+  const reps = [], unread = [];
+  for (const s of [...(sessions || [])].sort(byDateAsc)) {
+    const c = scorecard(s, { viewer });
+    if (c.sealed || c.status !== "scored" || c.form === "legacy") continue;
+    const label = `${s.activity || s.context || s.type || "MA"}${s.who ? ` — ${s.who}` : ""}`;
+    const lines = Object.fromEntries(c.lines.map((l) => [l.key, l.score]));
+    if (c.form === "drill") {
+      if (c.detail?.habits) reps.push({ id: s.id, date: s.date || "", label, kind: "drill", drill: c.drill, states: c.detail.habits, lines, mentor: {} });
+      continue;
+    }
+    const x = c.detail?.extraction;
+    if (!x || typeof x !== "object") { unread.push({ id: s.id, date: s.date || "", label }); continue; }
+    reps.push({ id: s.id, date: s.date || "", label, kind: "session", states: measureHabits(x), lines, mentor: c.mentors?.chris?.scores || {}, extractVersion: x.extract_version || null });
+  }
+  return { reps, unread };
 }

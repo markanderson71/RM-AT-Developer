@@ -34,7 +34,8 @@
     "ab": "node scripts/ab-report.mjs",
     "ingest:manual": "node scripts/ingest-manual.mjs",
     "test:manual": "node scripts/selftest-manual.mjs",
-    "approve:manual": "node scripts/approve-manual.mjs"
+    "approve:manual": "node scripts/approve-manual.mjs",
+    "test:habits": "node scripts/selftest-habits.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",

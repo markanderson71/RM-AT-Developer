@@ -14,6 +14,8 @@ import { DRILLS, DRILL_ORDER, DRILL_SCENARIO_SYSTEM, drillScenarioUser, DRILL_FO
 import { freshDrill, drillEmpty, drillSession, dealTask, loadDrill, drillStage, persistMode } from "../lib/sparring.js";
 import { loadIdpTasks, renderTask } from "../lib/idp.js";
 import { hashOf } from "../lib/exam.js";
+import { measureHabits, HABIT } from "../../lib/habits.js";
+import { habitFocus } from "../lib/progress.js";
 
 export default function LineDrill({ onSaved }) {
   const [d, setD] = useState(() => loadDrill());
@@ -46,7 +48,7 @@ export default function LineDrill({ onSaved }) {
       const stage = DRILLS[cur.line].coach ? drillStage(cur) : null;
       const blend = stage === "blend" ? blendStatus(r.passage_extraction) : null;
       const chain = stage ? (blend ? blend.chain : chainStatus(r.passage_extraction)) : null;
-      const t = { at: new Date().toISOString(), passage: cur.passage.trim(), score: r.score, why: r.score_rationale, gap: r.gap_to_next, evidence: r.evidence_count, unit: r.unit, chain, blend, stage, chains: stage ? allChains(r.passage_extraction) : null, anchor: r.exemplar_anchor || "", guards: r.quality?.guards_applied || [], justifications: r.justifications, citations: r.citations, citation_details: r.citation_details, scorer: r.meta?.scorer, secs: Math.round((r.meta?.ms?.total || 0) / 1000) };
+      const t = { at: new Date().toISOString(), passage: cur.passage.trim(), score: r.score, why: r.score_rationale, gap: r.gap_to_next, evidence: r.evidence_count, unit: r.unit, habits: measureHabits(r.passage_extraction, { line: cur.line }), chain, blend, stage, chains: stage ? allChains(r.passage_extraction) : null, anchor: r.exemplar_anchor || "", guards: r.quality?.guards_applied || [], justifications: r.justifications, citations: r.citations, citation_details: r.citation_details, scorer: r.meta?.scorer, secs: Math.round((r.meta?.ms?.total || 0) / 1000) };
       upd((s) => ({ tries: [...s.tries, t].slice(-6), followup: "" }));
       let q;
       const prevTry = cur.tries[cur.tries.length - 1] || null;   // the coach sees what he said last time and what it asked — it never asks twice
@@ -137,6 +139,10 @@ export default function LineDrill({ onSaved }) {
               <span style={{ fontWeight: 700, color: last.unit?.complete ? C.green : C.orange }}>{last.unit?.complete ? "✓ Complete unit" : "✗ Unit not complete"}</span>
               <span style={{ fontSize: 11, color: C.dim }}>{last.secs ? `${last.secs}s · ` : ""}try {d.tries.length}{last.scorer ? ` · ${last.scorer}` : ""}</span>
             </div>
+            {(() => { const k = habitFocus(null), h = HABIT[k], st = last.habits?.[k];   // session H1: the focus habit, yes / no, on this try
+              if (!h || !st || st.state === "na") return null;
+              return <div style={{ fontSize: 12, marginTop: 4, padding: "4px 8px", borderRadius: 5, background: st.state === "yes" ? "rgba(40,168,88,0.10)" : "rgba(224,80,40,0.10)", color: st.state === "yes" ? C.green : C.red }}><b>{st.state === "yes" ? "✓" : "✗"} Focus habit — {h.label}</b><span style={{ color: C.body }}> · {st.detail}</span>{st.state === "no" && <div style={{ color: C.muted, marginTop: 2 }}>Chris, {h.tip.when}: “{h.tip.quote}”</div>}</div>;
+            })()}
             {!last.unit?.complete && last.unit?.missing?.length > 0 && <div style={{ fontSize: 12, color: C.body, marginTop: 3 }}>Still missing: {last.unit.missing.join(" · ")}.</div>}
             {last.evidence && <div style={{ fontSize: 11, color: C.dim, marginTop: 3 }}>Evidence — {last.evidence}</div>}
             {last.guards?.length > 0 && <div style={{ fontSize: 11, color: C.orange, marginTop: 3 }}>Score moved by a rule, not the ladder: {last.guards.join("; ")}</div>}
