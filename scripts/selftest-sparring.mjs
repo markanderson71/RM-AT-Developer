@@ -258,5 +258,7 @@ console.log(`\nselftest-sparring: ${n} groups passed`);
   for (const t of texts) if (/cert level|L1\/L2|new hire, L1/i.test(t)) throw new Error(`a scenario prompt still leaves the skier's level open: ${t.slice(0, 80)}`);
   if (!/Level 3 certified or above/.test(P.DRILL_SCENARIO_SYSTEM)) throw new Error('scenario system prompt does not fix the level');
   for (const d of Object.values(P.DRILLS)) if (d.generate && !/Level 3 certified or above/.test(d.generate)) throw new Error(`drill ${d.line} does not fix the level`);
+  if (!/ONE definite shortfall/.test(P.DRILL_SCENARIO_SYSTEM) || !/came out short of the outcome they wanted/.test(P.DRILLS.cause_effect.generate)) throw new Error('scenario prompts must state a visible ski / turn shortfall against the stated intent');
   console.log('  ok  practice skiers are Level 3 or above in every scenario prompt');
+  console.log('  ok  every scenario states one visible ski / turn shortfall against what the skier wanted');
 }
