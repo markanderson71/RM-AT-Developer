@@ -223,9 +223,10 @@ export const rememberFocus = (k) => { try { globalThis.localStorage?.setItem(FOC
 /**
  * Every scored piece of work as a habit rep, oldest → newest: full 2026-form sessions (read off the stored extraction)
  * and line drills (read at the try, saved with the drill). A session whose extraction was shed to fit the Sheet cell
- * is returned in `unread` — rescoring it in MA History stores the extraction again. Sealed sessions contribute nothing.
+ * is read from `readings` (the copy kept with Chris's exemplar — api.loadHabitReadings) when he scored it, and otherwise
+ * returned in `unread` — rescoring it in MA History stores the extraction again. Sealed sessions contribute nothing.
  */
-export function habitReps(sessions, viewer) {
+export function habitReps(sessions, viewer, readings = {}) {
   const reps = [], unread = [];
   for (const s of [...(sessions || [])].sort(byDateAsc)) {
     const c = scorecard(s, { viewer });
@@ -237,7 +238,12 @@ export function habitReps(sessions, viewer) {
       continue;
     }
     const x = c.detail?.extraction;
-    if (!x || typeof x !== "object") { unread.push({ id: s.id, date: s.date || "", label }); continue; }
+    if (!x || typeof x !== "object") {
+      const rd = readings?.[String(s.id).replace(/^ma_/, "")];          // the reading kept with Chris's exemplar
+      if (rd?.states) reps.push({ id: s.id, date: s.date || "", label, kind: "session", states: rd.states, lines, mentor: c.mentors?.chris?.scores || {}, extractVersion: rd.extract_version || null });
+      else unread.push({ id: s.id, date: s.date || "", label });
+      continue;
+    }
     reps.push({ id: s.id, date: s.date || "", label, kind: "session", states: measureHabits(x), lines, mentor: c.mentors?.chris?.scores || {}, extractVersion: x.extract_version || null });
   }
   return { reps, unread };

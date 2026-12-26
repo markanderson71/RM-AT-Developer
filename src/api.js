@@ -285,5 +285,10 @@ export async function saveAssessment(mentorKey, fields, day) {
   return { ok, reason: ok ? "" : "write", all };
 }
 export { parseAssessments };
+/** Session H1: habit reads for mentor-scored sessions whose summary no longer carries its extraction. → { [sessionId]: { states, extract_version } } */
+export async function loadHabitReadings() {
+  const r = await postJson(`/api/agreement?${qs({ habits: 1 })}`, null, { method: "GET" });
+  return Object.fromEntries((r?.habits || []).map((h) => [String(h.session_id).replace(/^ma_/, ""), h]));
+}
 /** Session H1: the focus habit, one Config row so it follows Mark across devices. */
 export const saveHabitFocus = (key) => apiUpdate("Config", { id: "_HABIT_FOCUS", data: key });

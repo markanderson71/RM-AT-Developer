@@ -1,7 +1,7 @@
 // Habit indicators (session H1, 2026-12-26) — candidate view only. What Chris said is working and what he marked down,
 // each read as yes / no off every scored session and line drill, beside the scores. One FOCUS habit at a time: its
 // streak, and the scores of the lines it sits behind, so Mark can see whether the score follows the habit.
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { C } from "../theme.js";
 import { Card, Hint } from "../components/index.jsx";
 import { scoreColor } from "../components/ScoreViews.jsx";
@@ -9,7 +9,7 @@ import { shortDate } from "./Rationale.jsx";
 import { LINE_LABEL } from "../lib/scorecard.js";
 import { HABITS, HABIT, habitRun, scoreByHabit } from "../../lib/habits.js";
 import { habitReps, habitFocus, rememberFocus } from "../lib/progress.js";
-import { saveHabitFocus } from "../api.js";
+import { saveHabitFocus, loadHabitReadings } from "../api.js";
 
 const MARK = { yes: { ch: "✓", color: "#28a858" }, no: { ch: "✗", color: "#e05028" }, na: { ch: "·", color: "#4d6888" } };
 const GROUPS = [["habit", "Working on — Chris marked these down"], ["strength", "Working — keep these"], ["refine", "Refinement — later"]];
@@ -17,7 +17,9 @@ const th = { textAlign: "left", padding: "4px 8px", fontWeight: 700 };
 const td = { padding: "5px 8px", color: C.muted, whiteSpace: "nowrap" };
 
 export default function Habits({ sessions, viewer, config, onConfig }) {
-  const { reps, unread } = useMemo(() => habitReps(sessions, viewer), [sessions, viewer]);
+  const [readings, setReadings] = useState({});
+  useEffect(() => { let on = true; loadHabitReadings().then((r) => on && setReadings(r)).catch(() => {}); return () => { on = false; }; }, []);
+  const { reps, unread } = useMemo(() => habitReps(sessions, viewer, readings), [sessions, viewer, readings]);
   const [focus, setFocus] = useState(() => habitFocus(config));
   const [msg, setMsg] = useState("");
   const pick = async (k) => {
@@ -99,7 +101,7 @@ export default function Habits({ sessions, viewer, config, onConfig }) {
       )}
       {!cols.length && <div style={{ fontSize: 13, color: C.muted }}>No scored session carries its reading yet — score or rescore one in MA History and it appears here.</div>}
       {unread.length > 0 && <Hint style={{ marginTop: 6 }}>{unread.length} scored session{unread.length === 1 ? "" : "s"} not shown — the stored reading was trimmed to fit ({unread.map((u) => shortDate(u.date) || u.id).join(", ")}). Rescore in MA History to bring {unread.length === 1 ? "it" : "them"} in.</Hint>}
-      <Hint style={{ marginTop: 4 }}>“·” = that piece of work couldn't show the habit either way; it doesn't break a streak. Two rows are only read on sessions scored from 12/26 on.</Hint>
+      <Hint style={{ marginTop: 4 }}>“·” = that piece of work couldn't show the habit either way; it doesn't break a streak. Three rows (a change not a task, names what isn't working, equipment inferred) are only read on sessions scored from 12/26 on.</Hint>
     </Card>
   );
 }

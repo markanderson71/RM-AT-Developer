@@ -129,7 +129,7 @@ assert.throws(() => normalizeLine({ scores: {} }, { line: 'evaluate', extraction
 assert.deepEqual(CO.briefLines(v2, mine, 3).map((l) => l.key), ['cause_effect', 'evaluate', 'prescription']);
 assert.deepEqual(CO.briefLines(v2, { cause_effect: 3, evaluate: 4, prescription: 3 }, 2).map((l) => l.key), ['cause_effect', 'prescription']);
 // summary fit keeps the extraction ahead of the ladder text
-const fat = E.fitSummary({ scores: v2.scores, justifications: { x: 'j'.repeat(30000) }, extraction: { y: 'e'.repeat(20000) }, citation_details: {} });
+const fat = E.fitSummary({ scores: v2.scores, justifications: { x: 'j'.repeat(30000) }, extraction: { y: 'e'.repeat(20000) }, citation_details: {} }, 45000);   // the old Sheet-cell limit, passed explicitly; the default is 200K since 12/26
 assert.deepEqual(fat.shed, ['justifications']); assert.ok(fat.extraction);
 
 // ── 5. real Sheet export: every saved shape gives exactly one answer ─────────

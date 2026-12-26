@@ -79,7 +79,10 @@ export function compactForSheet(a) {
 }
 /** Shed order when still over: the ladder text first (rationale keeps the conclusion), then the extraction (try-again re-extracts), then cited text. */
 export const SHED_ORDER = ["justifications", "extraction", "citation_details"];
-export function fitSummary(summary, limit = 45000) {
+// 2026-12-26: the limit was the Google Sheet's 50K cell. Operational data has been in Postgres since 7b and the Sheet is
+// a frozen snapshot, and at 45K EVERY session from 9/18 on shed its extraction (found on the live rows) — which the habit
+// panel and "try that line again" both read. 200K keeps a full summary (largest seen ≈ 41K after shedding ≈ 70K whole).
+export function fitSummary(summary, limit = 200000) {
   let out = summary;
   for (const shed of SHED_ORDER) { if (JSON.stringify(out).length < limit) break; const { [shed]: _drop, ...rest } = out; out = { ...rest, shed: [...(out.shed || []), shed] }; }
   return out;

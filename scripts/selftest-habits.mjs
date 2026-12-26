@@ -19,7 +19,7 @@ const two = {
 const three = {
   connections: [chain({ fundamental: 'rotary', linked_fundamental: 'edging and ski-to-ski pressure', ski_performance: 'the ski is steered', outcome: 'turn_shape', how_stated: true, how_quote: 'because the edge is released' })],
   comparison_to_intended_outcome: { vs_intent: { state: 'made', reference_quote: 'a', quote: 'b' }, vs_ideal: { state: 'made', reference_quote: 'c', quote: 'd' }, outcome_dimensions: ['speed'] },
-  prescription: { chain: { fundamental_changed: 'edging', other_fundamentals_affected: 'rotary', ski_performance_change: 'the ski bends earlier', outcome_change: 'rounder turn' }, names_what_is_not_working: true },
+  prescription: { chain: { fundamental_changed: 'edging', other_fundamentals_affected: 'rotary', ski_performance_change: 'the ski bends earlier', outcome_change: 'rounder turn' }, activity_only: false, names_what_is_not_working: true },
   equipment: { addressed: true, states_effect_on_observed_performance: true, linked_to_environment: true, identity_claim: 'inferred' },
   desired_performance: { stated: true, fundamentals_blended: ['edging'] },
 };
@@ -37,8 +37,17 @@ ok('fundamentals are counted by what they are, not how they are worded', () => {
 });
 ok('three fundamentals: two linked + one only named is NO; three linked is YES', () => {
   const a = measureHabits(two).three_fundamentals, b = measureHabits(three).three_fundamentals;
-  assert.equal(a.state, 'no'); assert.match(a.detail, /^2 interacting: .*named, not linked: ski to ski/);
+  assert.equal(a.state, 'no'); assert.match(a.detail, /^2 in one thread: .*also named, not joined to it: ski to ski/);
   assert.equal(b.state, 'yes'); assert.equal(interacting(three).linked.size, 3);
+  // the 10/19 shape, in the clerk's own tags: three fundamentals linked, but in pairs that never join, and one pair only under questioning
+  const c = (section, f, l, prompted = false) => ({ section, fundamental: f, linked_fundamental: l, prompted });
+  const oct19 = { connections: [c('presentation', 'pressure', 'ski_to_ski'), c('presentation', 'balance_fore_aft', 'edging'), c('prescription_delivery', 'edging', 'balance_fore_aft'), c('examiner_qa', 'edging', 'rotary', true)] };
+  const r = measureHabits(oct19).three_fundamentals;
+  assert.equal(r.state, 'no', 'Chris, 10/19: "you\'re only speaking to two"'); assert.match(r.detail, /^2 in one thread/);
+  // joined: A affects B, B affects C, same section; a bare "pressure" beside ski to ski is not a third
+  assert.equal(measureHabits({ connections: [c('presentation', 'balance_fore_aft', 'rotary'), c('presentation', 'rotary', 'edging')] }).three_fundamentals.state, 'yes');
+  assert.equal(measureHabits({ connections: [c('presentation', 'ski_to_ski', 'pressure'), c('presentation', 'pressure', 'rotary')] }).three_fundamentals.state, 'no');
+  assert.deepEqual([...fundKeys('upper_lower_separation')], ['rotary']); assert.deepEqual([...fundKeys('balance_lateral')], ['ski_to_ski']);
 });
 ok('the other reads: full chain, both comparisons, change not task, names the gap, equipment ×2, strengths', () => {
   const a = measureHabits(two), b = measureHabits(three);
@@ -46,6 +55,7 @@ ok('the other reads: full chain, both comparisons, change not task, names the ga
   assert.equal(a.both_comparisons.state, 'no'); assert.equal(b.both_comparisons.state, 'yes');
   assert.equal(a.change_not_task.state, 'no'); assert.match(a.change_not_task.detail, /what the ski does differently/); assert.equal(b.change_not_task.state, 'yes');
   assert.equal(measureHabits({ prescription: { chain: {}, activity_only: true } }).change_not_task.detail, 'an activity or drill, no change stated');
+  assert.equal(measureHabits({ prescription: { chain: { ski_performance_change: 'x', outcome_change: 'y' } } }).change_not_task.state, 'na', 'pre-v5: the chain summary alone is not trusted');
   assert.equal(a.names_gap.state, 'no'); assert.equal(b.names_gap.state, 'yes');
   assert.equal(a.equipment_effect.state, 'no'); assert.equal(b.equipment_effect.state, 'yes');
   assert.equal(a.equipment_inferred.state, 'no'); assert.equal(b.equipment_inferred.state, 'yes');
@@ -84,8 +94,11 @@ ok('reps from sessions: extraction read, drill habits read, shed extraction list
   const { reps, unread } = habitReps([drill, shed, full], { key: 'mark', role: 'candidate' });
   assert.deepEqual(reps.map((r) => [r.id, r.kind, r.states.three_fundamentals.state]), [['a', 'session', 'no'], ['c', 'drill', 'yes']]);
   assert.deepEqual(unread.map((u) => u.id), ['b']);
+  // a shed session Chris scored is read from the copy kept with his exemplar (ids with or without the ma_ prefix)
+  const again = habitReps([{ ...shed, id: 'ma_b' }], { key: 'mark', role: 'candidate' }, { b: { states: measureHabits(three), extract_version: 4 } });
+  assert.deepEqual([again.reps.length, again.unread.length, again.reps[0].states.full_chain.state], [1, 0, 'yes']);
   assert.equal(habitReps([full], { key: 'chris', role: 'mentor' }).reps.length, 0, 'an unscored mentor sees nothing derived from a sealed session');
-  assert.equal(habitFocus({ _HABIT_FOCUS: 'names_gap' }), 'names_gap'); assert.equal(habitFocus({ _HABIT_FOCUS: 'nope' }), 'three_fundamentals');
+  assert.equal(habitFocus({ _HABIT_FOCUS: 'names_gap' }), 'names_gap'); assert.equal(habitFocus({ _HABIT_FOCUS: 'nope' }), 'full_chain');
   assert.ok(HABIT.three_fundamentals);
 });
 console.log(`${n} groups passed`);

@@ -50,7 +50,7 @@ ok(chris.includes("Your Development Assessment of Mark") && ["What's working", "
 ok(chris.includes("Suggest an assessment") && chris.includes("2 withheld"), "mentor: AI analysis offered; withheld sessions counted");
 ok(chris.includes("Waiting for your OK — call statements") && chris.includes("Nothing here is used until you approve it"), "mentor: approval view in his voice");
 ok(chris.includes("Sep 18") && !chris.includes("Sep 22") && chris.includes("2 sessions you haven't scored yet are not shown") && !chris.includes("old-scorer session"), "mentor: trends show only the session he scored; no numbers from the others");
-ok(mark.includes("Habits — from Chris's feedback") && mark.includes("Three fundamentals, interacting") && mark.includes("clean in a row") && !chris.includes("Habits — from Chris"), "habits panel: candidate only, focus habit and streak shown");
+ok(mark.includes("Habits — from Chris's feedback") && mark.includes("One full chain, with the how") && mark.includes("clean in a row") && !chris.includes("Habits — from Chris"), "habits panel: candidate only, focus habit and streak shown");
 ok(chris.includes("Recurring coaching gaps") && !chris.includes("hip rotation means") && chris.includes("whole-body rotation means"), "mentor: gap text only from the session he scored");
 ok(!chris.includes("Agreement — AI scorer vs Gates") && chris.includes("Agreement — AI scorer vs Chris") && !chris.includes("Mike"), "mentor: agreement locked to himself");
 ok(!/\b(Dynamic parallel)\b/.test(chris), "mentor: the unscored session's name never appears with a score");
