@@ -47,6 +47,13 @@ ok('three fundamentals: two linked + one only named is NO; three linked is YES',
   // joined: A affects B, B affects C, same section; a bare "pressure" beside ski to ski is not a third
   assert.equal(measureHabits({ connections: [c('presentation', 'balance_fore_aft', 'rotary'), c('presentation', 'rotary', 'edging')] }).three_fundamentals.state, 'yes');
   assert.equal(measureHabits({ connections: [c('presentation', 'ski_to_ski', 'pressure'), c('presentation', 'pressure', 'rotary')] }).three_fundamentals.state, 'no');
+  // extract v7: one claim can carry three (a Chain-coach drill is ONE record) — but only those whose effect is stated
+  const one = (list) => ({ connections: [{ section: 'presentation', prompted: false, fundamental: 'edging', linked_fundamental: 'pressure', fundamentals_explained: list }] });
+  assert.equal(measureHabits(one(['ski_to_ski', 'edging', 'rotary'])).three_fundamentals.state, 'yes', "Mark's 12/26 rep");
+  assert.equal(measureHabits(one(['balance_fore_aft', 'edging'])).three_fundamentals.state, 'no', 'the 10/19 chain: aft → cannot tip → cannot guide; rotary is only acted on');
+  assert.equal(measureHabits(one([])).three_fundamentals.state, 'no');
+  assert.deepEqual([...fundKeys('rapid extension of both knees', 'flexion')], [], 'flexing and extending are movements, not magnitude of pressure');
+  assert.deepEqual([...fundKeys('pressure_magnitude')], ['magnitude']);
   assert.deepEqual([...fundKeys('upper_lower_separation')], ['rotary']); assert.deepEqual([...fundKeys('balance_lateral')], ['ski_to_ski']);
 });
 ok('the other reads: full chain, both comparisons, change not task, names the gap, equipment ×2, strengths', () => {

@@ -36,7 +36,8 @@
     "test:manual": "node scripts/selftest-manual.mjs",
     "approve:manual": "node scripts/approve-manual.mjs",
     "test:habits": "node scripts/selftest-habits.mjs",
-    "approve:zoom": "node scripts/approve-zoom.mjs"
+    "approve:zoom": "node scripts/approve-zoom.mjs",
+    "habits:check": "node scripts/habits-check.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",
